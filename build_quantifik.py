@@ -295,13 +295,19 @@ def baixar(ref_atual):
         d = (d - datetime.timedelta(days=1)).replace(day=1)
     s = requests.Session()
     s.headers.update({"User-Agent": UA, "Accept-Language": "pt-BR,pt;q=0.9"})
-    problemas = []
+    problemas = []      # falhas reais (rede, erro do servidor, arquivo inválido)
+    pendentes = []      # 403/404: a Caixa ainda não publicou o mês (é assim que ela responde)
+    mes_anterior = f"{meses[1][0]}-{meses[1][1]:02d}"
     for a, m in meses:
         ref = f"{a}-{m:02d}"
         if ref_atual and ref <= ref_atual:
             if problemas:
                 raise Falha("não consegui verificar meses novos na Caixa: " + "; ".join(problemas))
-            return None, ref_atual   # confirmado: o mais novo já está no app
+            # O mês anterior costuma sair até o dia ~15. Só vira erro se passar do dia 20 sem ele.
+            if mes_anterior > ref_atual and datetime.date.today().day > 20:
+                raise Falha(f"{mes_anterior} ainda indisponível na Caixa depois do dia 20 ("
+                            + "; ".join(pendentes) + ")")
+            return None, ref_atual   # nada novo publicado ainda: não é erro
         url = URL.format(y=a, m=f"{m:02d}")
         r, erro = None, ""
         for tentativa in range(3):          # a Caixa às vezes oscila: 3 tentativas com espera
@@ -317,8 +323,9 @@ def baixar(ref_atual):
             problemas.append(f"{ref}: erro de rede")
             print(f"  {ref}: erro de rede ({erro})")
             continue
-        if r.status_code == 404:
-            print(f"  {ref}: ainda não publicado")
+        if r.status_code in (403, 404):
+            pendentes.append(f"{ref}: HTTP {r.status_code}")
+            print(f"  {ref}: ainda não publicado (HTTP {r.status_code})")
             continue
         if r.status_code != 200:
             problemas.append(f"{ref}: HTTP {r.status_code}")
@@ -369,6 +376,10 @@ def principal():
             if not fonte:
                 raise
             print(f"Download indisponível ({e}); usando o arquivo local {fonte}")
+        if fonte is None:
+            fonte = local_mais_novo(ref_atual)   # Plano B: arquivo enviado para a pasta fontes/
+            if fonte:
+                print(f"Usando o arquivo local {fonte}")
         if fonte is None and not a.force:
             print("Nada a fazer: o app já está no mês mais recente.")
             return 0
