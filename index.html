@@ -584,7 +584,7 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
         <div class="acts">
           <button type="button" class="btn sm pri" id="cot-exp">Fazer backup completo</button>
           <label class="btn sm" for="cot-imp">Restaurar backup</label>
-          <input type="file" id="cot-imp" accept=".json,application/json" hidden>
+          <input type="file" id="cot-imp" accept=".json,.txt,application/json,text/plain" hidden>
         </div>
         <p class="hint" id="cot-bk" role="status"></p>
         <h3 style="margin-top:16px">Backup no Google Drive pelo celular</h3>
@@ -1794,14 +1794,19 @@ async function gdEnviar(manual){
 async function gdCompartilhar(){
   const m = $("gd-smsg");
   const dados = { app:"quantifik-backup", v:2, tipo:"completo", exportado:new Date().toISOString(), seq:cot.seq || 0, list:cot.list, levantamento:window.qkLevAPI ? window.qkLevAPI.todos() : [] };
-  const nome = "Backup_Quantifik_" + new Date().toISOString().slice(0, 10) + ".json";
-  const file = new File([JSON.stringify(dados)], nome, { type:"application/json" });
+  /* o Android só compartilha alguns tipos de arquivo (texto sim, .json não) */
+  const nome = "Backup_Quantifik_" + new Date().toISOString().slice(0, 10) + ".txt";
+  const file = new File([JSON.stringify(dados)], nome, { type:"text/plain" });
   let ok = false;
+  if (m){ m.style.color = ""; m.textContent = "Abrindo o compartilhamento..."; }
   try{
     if (navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:nome }); ok = true; }
     else { pdfBaixar(file); ok = true; if (m) m.textContent = "Arquivo salvo em Downloads. Envie-o ao Drive pelo app Arquivos."; }
-  }catch(e){ if (m) m.textContent = e && e.name === "AbortError" ? "Envio cancelado." : "Não consegui abrir o compartilhamento."; }
-  if (ok){ gd.compart = Date.now(); gd.sujo = false; lsSet(GD_KEY, gd); if (m && navigator.canShare) m.textContent = "Escolha Drive, depois a pasta Quantifik/backup, e toque em Salvar."; }
+  }catch(e){
+    if (e && e.name === "AbortError"){ if (m) m.textContent = "Envio cancelado."; }
+    else { try{ pdfBaixar(file); ok = true; if (m) m.textContent = "O celular não abriu o compartilhamento, então salvei o arquivo em Downloads (" + nome + "). No app Drive, toque em + > Carregar e escolha esse arquivo."; }catch(e2){ if (m){ m.style.color = "#b3261e"; m.textContent = "Erro: " + (e && e.message ? e.message : e); } } }
+  }
+  if (ok){ gd.compart = Date.now(); gd.sujo = false; lsSet(GD_KEY, gd); if (m && m.textContent === "Abrindo o compartilhamento...") m.textContent = "Escolha Drive, depois a pasta Quantifik/backup, e toque em Salvar."; }
   const b = $("gd-lembra"); if (b) b.remove();
 }
 $("gd-share").onclick = gdCompartilhar;
