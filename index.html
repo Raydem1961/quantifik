@@ -587,6 +587,13 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
           <input type="file" id="cot-imp" accept=".json,application/json" hidden>
         </div>
         <p class="hint" id="cot-bk" role="status"></p>
+        <h3 style="margin-top:16px">Backup automático no Google Drive</h3>
+        <p class="note" style="margin:0">Envia sozinho uma cópia de tudo para a pasta <b>Quantifik/backup</b> do seu Drive: ao abrir o app (se o último envio tiver mais de 1 dia) e 2 minutos depois de cada alteração. Fica 1 arquivo por dia, e os últimos 30 dias são guardados.</p>
+        <div class="acts"><button type="button" class="btn sm" id="gd-copy">1. Copiar código do Google</button><a class="btn sm" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">2. Abrir Google Apps Script</a></div>
+        <label for="gd-url" style="margin-top:8px">3. Endereço do app da Web (termina em /exec)</label>
+        <input type="url" id="gd-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+        <div class="acts"><button type="button" class="btn sm pri" id="gd-on">4. Ativar e enviar agora</button><button type="button" class="btn sm" id="gd-off" hidden>Desativar</button></div>
+        <p class="hint" id="gd-msg" role="status"></p>
       </div>
     </section>
 
@@ -1752,6 +1759,54 @@ $("cot-imp").onchange = async e => {
     bkMsg("Restaurado: " + add + (add === 1 ? " orçamento" : " orçamentos") + (nl ? " e " + nl + " ambiente(s) do levantamento" : "") + (dup ? "; " + dup + " já existia" + (dup > 1 ? "m" : "") + " e foi ignorado" + (dup > 1 ? "s" : "") : "") + ".", !add && !dup && !nl);
   }catch(err){ bkMsg("Não consegui restaurar: " + (err && err.message ? err.message : err), true); }
 };
+
+/* backup automático no Google Drive (via Google Apps Script do próprio usuário) */
+const GD_KEY = "qk_gdrive", GD_CODE = "// Quantifik - backup automático no Google Drive (pasta Quantifik/backup)\nfunction doPost(e) {\n  try {\n    var txt = e.postData.contents;\n    var d = JSON.parse(txt);\n    if (d.app !== 'quantifik-backup') return saida({ ok: false, erro: 'arquivo inválido' });\n    var pasta = pastaBackup();\n    var nome = 'Backup_Quantifik_' + Utilities.formatDate(new Date(), 'America/Bahia', 'yyyy-MM-dd') + '.json';\n    var it = pasta.getFilesByName(nome);\n    if (it.hasNext()) it.next().setContent(txt); else pasta.createFile(nome, txt, 'application/json');\n    limpar(pasta, 30);\n    return saida({ ok: true, arquivo: nome, pasta: pasta.getUrl() });\n  } catch (err) {\n    return saida({ ok: false, erro: String(err) });\n  }\n}\nfunction doGet() { return saida({ ok: true, pasta: pastaBackup().getUrl() }); }\nfunction criarPasta() { Logger.log('Pasta pronta: ' + pastaBackup().getUrl()); }\nfunction pastaBackup() { return sub(sub(DriveApp.getRootFolder(), 'Quantifik'), 'backup'); }\nfunction sub(pai, nome) { var it = pai.getFoldersByName(nome); return it.hasNext() ? it.next() : pai.createFolder(nome); }\nfunction limpar(pasta, manter) {\n  var arr = [], it = pasta.getFiles();\n  while (it.hasNext()) { var f = it.next(); if (/^Backup_Quantifik_\\d{4}-\\d{2}-\\d{2}\\.json$/.test(f.getName())) arr.push(f); }\n  arr.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; });\n  arr.slice(manter).forEach(function (f) { f.setTrashed(true); });\n}\nfunction saida(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n";
+let gd = lsGet(GD_KEY) || {}, gdTimer = null, gdBusy = false;
+function gdQuando(t){ try{ return new Date(t).toLocaleString("pt-BR", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" }); }catch(e){ return ""; } }
+function gdRender(m, bad){
+  const u = $("gd-url"), on = $("gd-on"), off = $("gd-off"), msg = $("gd-msg"); if (!u) return;
+  if (document.activeElement !== u) u.value = gd.url || "";
+  on.textContent = gd.url ? "Enviar agora" : "4. Ativar e enviar agora"; off.hidden = !gd.url;
+  msg.style.color = bad ? "#b3261e" : "";
+  msg.innerHTML = m ? esc(m) : gd.url ? ("Backup automático ativo." + (gd.ultimo ? " Último envio: " + esc(gdQuando(gd.ultimo)) + "." : "") + (gd.pasta ? ' <a href="' + esc(gd.pasta) + '" target="_blank" rel="noopener">Abrir pasta no Drive</a>' : "") + (gd.erro ? ' <span style="color:#b3261e">Última tentativa falhou: ' + esc(gd.erro) + "</span>" : "")) : "Desativado.";
+}
+async function gdEnviar(manual){
+  if (!gd.url || gdBusy) return false;
+  if (!navigator.onLine){ if (manual) gdRender("Sem internet agora. O envio será feito quando a conexão voltar.", true); gd.pend = true; lsSet(GD_KEY, gd); return false; }
+  gdBusy = true; if (manual) gdRender("Enviando para o Google Drive...");
+  try{
+    const dados = { app:"quantifik-backup", v:2, tipo:"completo", auto:true, exportado:new Date().toISOString(), seq:cot.seq || 0, list:cot.list, levantamento:window.qkLevAPI ? window.qkLevAPI.todos() : [] };
+    const r = await fetch(gd.url, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify(dados), redirect:"follow" });
+    const j = await r.json().catch(() => null);
+    if (!j || !j.ok) throw new Error(j && j.erro ? j.erro : "o Google não aceitou (confira o endereço e se o acesso está como Qualquer pessoa)");
+    gd.ultimo = Date.now(); gd.pend = false; gd.erro = ""; if (j.pasta) gd.pasta = j.pasta; lsSet(GD_KEY, gd);
+    gdRender(manual ? "Enviado: " + (j.arquivo || "backup") + " na pasta Quantifik/backup." : ""); return true;
+  }catch(err){
+    gd.pend = true; gd.erro = err && err.message ? err.message : String(err); lsSet(GD_KEY, gd);
+    gdRender(manual ? "Não consegui enviar: " + gd.erro : "", manual); return false;
+  }finally{ gdBusy = false; }
+}
+function gdAgendar(){ if (!gd.url) return; gd.pend = true; lsSet(GD_KEY, gd); clearTimeout(gdTimer); gdTimer = setTimeout(() => gdEnviar(false), 120000); }
+(function(){
+  const orig = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(k, v){ orig.apply(this, arguments); if (this === localStorage && (k === COT_KEY || k === "qk_lev")) gdAgendar(); };
+})();
+$("gd-copy").onclick = async () => {
+  try{ await navigator.clipboard.writeText(GD_CODE); gdRender("Código copiado. Agora toque em 2. Abrir Google Apps Script."); }
+  catch(e){ const t = document.createElement("textarea"); t.value = GD_CODE; document.body.appendChild(t); t.select(); try{ document.execCommand("copy"); gdRender("Código copiado. Agora toque em 2. Abrir Google Apps Script."); }catch(e2){ gdRender("Não consegui copiar automaticamente.", true); } t.remove(); }
+};
+$("gd-on").onclick = () => {
+  const u = $("gd-url").value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){ gdRender("Endereço inválido. Ele começa com https://script.google.com/macros/s/ e termina em /exec.", true); return; }
+  if (u !== gd.url){ gd = { url:u }; lsSet(GD_KEY, gd); }
+  gdEnviar(true);
+};
+$("gd-off").onclick = () => { if (!confirm("Desativar o backup automático no Google Drive? Os arquivos que já estão no Drive continuam lá.")) return; clearTimeout(gdTimer); gd = {}; lsSet(GD_KEY, gd); gdRender(); };
+window.addEventListener("online", () => { if (gd.url && gd.pend) gdEnviar(false); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && gd.url && gd.pend && gdTimer){ clearTimeout(gdTimer); gdEnviar(false); } });
+gdRender();
+setTimeout(() => { if (gd.url && (gd.pend || !gd.ultimo || Date.now() - gd.ultimo > 864e5)) gdEnviar(false); }, 5000);
 /* exemplo completo direto em Cotações */
 function exRender(){
   const tem = cot.list.some(c => c.ex) || (window.qkLevAPI && window.qkLevAPI.lista().some(r => r.ex));
