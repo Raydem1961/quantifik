@@ -350,6 +350,24 @@ details>textarea{width:calc(100% - 24px)}
 pre{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;font-size:12px;margin:8px 0}
 [hidden]{display:none !important}
 @media (prefers-reduced-motion: reduce){*{transition:none !important;scroll-behavior:auto !important}}
+
+#gen-ov{position:fixed;inset:0;z-index:80;background:rgba(4,14,34,.55);display:flex;align-items:stretch;justify-content:center}
+#gen-ov[hidden]{display:none}
+#gen-ov .gen-box{background:var(--card,#fff);color:inherit;width:100%;max-width:760px;display:flex;flex-direction:column;max-height:100%}
+#gen-ov .gen-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#071a3d,#0b3a7a);color:#fff}
+#gen-ov .gen-head h2{font-size:17px;margin:0;color:#fff}
+#gen-body{overflow:auto;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 8px);-webkit-overflow-scrolling:touch}
+#gen-body h3{font-size:15px;margin:16px 0 6px}
+#gen-body .gen-grid{display:grid;grid-template-columns:1fr;gap:4px 14px}
+@media (min-width:640px){#gen-body .gen-grid{grid-template-columns:1fr 1fr;align-items:end}}
+#gen-body label{font-size:14px;margin-top:6px}
+.gen-tot{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:8px;background:linear-gradient(90deg,#071a3d,#0b3a7a);color:#fff}
+.gen-tot b{font-size:22px}.gen-tot span{font-size:13px;opacity:.9}
+.gen-nota{border-left:4px solid #e0a100;background:rgba(224,161,0,.1);padding:6px 10px;border-radius:6px;font-size:13px}.gen-nota p{margin:4px 0}
+.gen-it{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.gen-it label.chk{margin:0;flex:1;align-items:flex-start;font-size:13px}.gen-it small{display:block;opacity:.75;margin-top:2px}
+.gen-q{display:flex;align-items:center;gap:4px;flex:0 0 auto}.gen-q input{width:92px;text-align:right}.gen-q span{font-size:12px;min-width:26px}
+.gen-cta{border:1px solid #0b5ed7;background:rgba(11,94,215,.06)}
 </style>
 <style>
 /* Levantamento (medição de ambientes por câmera AR ou trena) */
@@ -569,6 +587,8 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
 
     <section class="card cot" id="sec-cot" data-tab="cot" aria-labelledby="h-cot">
       <h2 id="h-cot">Cotações</h2>
+      <div class="addcot gen-cta" style="margin:0 0 12px;padding:12px;border-radius:8px"><h3>Gerar orçamento automático</h3><p class="note" style="margin:0">Responda algumas perguntas (tipo de obra, padrão, terreno, fundação, cobertura, acabamentos) e o Quantifik monta todos os serviços com as quantidades, da locação à limpeza final.</p>
+        <div class="acts"><button type="button" class="btn pri" id="gen-open">Gerar orçamento automático</button></div></div>
       <div class="addcot" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;border-top:1px solid var(--line)"><h3>Exemplo completo</h3><p class="note" style="margin:0">Casa de 4 cômodos com planta, planta humanizada, quantitativos, orçamento SINAPI-BA e cronograma de 4 meses.</p>
         <div class="acts"><button type="button" class="btn sm pri" id="ex-load">Carregar exemplo completo</button><button type="button" class="btn sm" id="ex-del" hidden>Excluir exemplo</button></div><p class="hint" id="ex-msg" role="status"></p></div>
       <div class="acts" style="margin-top:0">
@@ -1840,6 +1860,512 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 gdRender();
 setTimeout(gdLembrar, 4000);
 setTimeout(() => { if (gd.url && (gd.pend || !gd.ultimo || Date.now() - gd.ultimo > 864e5)) gdEnviar(false); }, 5000);
+/* ================= Gerador automático de orçamento ================= */
+const GEN_KEY = "qk_gen";
+const GEN_TIPOS = { terrea:"Residência térrea", sobrado:"Sobrado / edifício (2 a 6 pavimentos)", comercial:"Comercial (loja, escritório, clínica)", galpao:"Galpão", pav:"Pavimentação e terraplenagem" };
+const GEN_PAD = { pop:"Popular", med:"Médio", alto:"Alto / luxo" };
+function genDefaults(){
+  return { tipo:"terrea", padrao:"med", fonte:"dig", cliente:"", obra:"", Ap:100, n:1, nu:1, pe:2.8, nb:2, nq:3, coz:true, serv:true,
+    terreno:"plano", desn:1, fund:"sap", estr:"conc", laje:"pre", cob:"cer", alv:"c9", piso:"cer", revMol:"meia", forro:"gesso", esq:"alu",
+    eletr:true, hidro:true, esgoto:true, fossa:false, spda:false, calcada:true, adm:true, bdi:25,
+    gc:40, gl:20, gh:8, gpiso:"15", gcob:"met", gnb:2,
+    pc:200, pl:7, prev:"cbuq", pecb:5, pebase:15, pesub:0, pcorte:0, paterro:0, pdmt:10, pdmtb:30, pmf:true, psarj:true, pcal:0 };
+}
+let gen = Object.assign(genDefaults(), lsGet(GEN_KEY) || {});
+const genSave = () => lsSet(GEN_KEY, gen);
+const gf2 = v => fmt(v, 2);
+
+/* ---------- motor de quantidades ---------- */
+function genCalc(p){
+  const r = genCalc0(p);
+  if (p.adm){
+    const A = r.area || 0, pz = r.prazo, pav = p.tipo === "pav";
+    const fm = pav || A > 1000 ? 1 : A > 300 ? 0.5 : A > 150 ? 0.25 : 0.1, fe = pav || A > 1000 ? 0.5 : A > 300 ? 0.25 : A > 150 ? 0.1 : 0.05;
+    r.itens.push({ et:"out", cod:"94295", qty:Math.round(pz * fm * 100) / 100, med:"administração local: mestre de obras " + Math.round(fm * 100) + "% do tempo × " + pz + " meses" });
+    r.itens.push({ et:"out", cod:"93565", qty:Math.round(pz * fe * 100) / 100, med:"administração local: engenheiro " + Math.round(fe * 100) + "% do tempo × " + pz + " meses" });
+  }
+  if (p.tipo !== "pav" && p.tipo !== "galpao" && p.padrao === "alto") r.notas.push("Alto padrão: o SINAPI não tem itens de luxo (mármores especiais, louças e metais de grife, automação, piscina, paisagismo). Acrescente cotações de fornecedores.");
+  return r;
+}
+function genCalc0(p){
+  const out = [], notas = [], add = (et, cod, q, med) => { if (q > 0.0001) out.push({ et, cod:String(cod), qty:Math.round(q * 100) / 100, med }); };
+  const P = p.padrao, alto = P === "alto", pop = P === "pop";
+  if (p.tipo === "pav") return genPav(p, add, notas, out);
+  if (p.tipo === "galpao") return genGalpao(p, add, notas, out);
+
+  /* ---- edificações ---- */
+  const N = p.tipo === "terrea" ? 1 : Math.max(1, Math.min(6, Math.round(p.n))), com = p.tipo === "comercial";
+  const pe = Math.max(2.4, +p.pe || 2.8), nb = Math.max(0, Math.round(p.nb)), nq = Math.max(0, Math.round(p.nq));
+  const nu = p.tipo === "terrea" ? 1 : Math.max(1, Math.min(200, Math.round(+p.nu || 1))), nCoz = p.coz ? nu : 0, nServ = p.serv && !com ? nu : 0;
+  let Ap, util, Pext, Lint, portasInt, portasExt, janM2, banPiso, banPerim, cozPiso, cozPerim, servPiso, servPerim, parIntLev = null, origem;
+  const R = p.fonte === "lev" && window.qkLevAPI ? window.qkLevAPI.resumo() : null;
+  if (R){
+    origem = "planta do Levantamento";
+    Ap = R.constr; util = R.util; Pext = R.Pext; Lint = Math.max(0, R.L - R.Pext);
+    portasInt = Math.max(0, R.portas - 1); portasExt = 0; janM2 = R.janM2; parIntLev = R.parLiq;
+    banPiso = R.ban.piso; banPerim = R.ban.perim; cozPiso = R.coz.piso; cozPerim = R.coz.perim; servPiso = R.serv.piso; servPerim = R.serv.perim;
+    if (!R.ban.n && nb) { banPiso = nb / N * 3.2; banPerim = nb / N * 7.4; }
+  } else {
+    origem = "área digitada (índices médios)";
+    Ap = Math.max(10, +p.Ap || 100); util = Ap * 0.86; Pext = 4.4 * Math.sqrt(Ap); Lint = Ap * (com ? 0.2 : 0.42);
+    portasInt = Math.ceil(((com ? Math.max(nu, Math.round(Ap * N / 40)) : nq + nu) + nb) / N); portasExt = 0; janM2 = util / 7;
+    banPiso = nb / N * 3.2; banPerim = nb / N * 7.4;
+    const Au = Ap * N / nu;
+    cozPiso = nCoz * (com ? 6 : (Au > 80 ? 10 : 7)) / N; cozPerim = nCoz * (com ? 10 : 13) / N;
+    servPiso = nServ * 4 / N; servPerim = nServ * 8 / N;
+  }
+  const Atot = Ap * N, utilT = util * N, L = Pext + Lint, nPessoas = com ? Math.max(5, Math.round(Atot / 10)) : Math.max(2, nq * 2);
+  const hv = p.estr === "conc" ? (N > 2 ? 0.4 : 0.3) : 0.2, bAlv = p.alv === "c9" ? 0.09 : 0.14, bEst = p.alv === "c9" ? 0.12 : 0.14;
+  const pExt = p.tipo === "terrea" ? 2 : nu + 1, abInt = portasInt * 0.8 * 2.1, abExt = pExt * 2.1 / N, janLarg = janM2 / 1.2;
+  const temLajeTopo = p.laje !== "sem" || p.cob === "laje";
+  const memo = " (" + origem + ")";
+
+  /* 1. preliminares */
+  add("prelim", 98524, Ap * 1.3, "limpeza: projeção " + gf2(Ap) + " m² × 1,30");
+  add("prelim", 105009, Pext + 8, "gabarito: perímetro " + gf2(Pext) + " m + 8,00 m");
+  if (N >= 2) add("prelim", 98458, (Math.sqrt(Ap) + 10) * 2.2, "tapume na frente: (" + gf2(Math.sqrt(Ap)) + " + 10) m × 2,20 m");
+  /* 2. movimento de terra */
+  const vt = Ap * (+p.desn || 0) / 2;
+  if (p.terreno === "aclive"){ add("terra", 107614, vt, "corte: " + gf2(Ap) + " m² × desnível " + gf2(p.desn) + " m ÷ 2"); notas.push("Terreno em aclive: verifique a necessidade de muro de arrimo ou talude (não incluído)."); }
+  if (p.terreno === "declive"){ add("terra", 96386, vt * 1.25, "aterro compactado: " + gf2(Ap) + " m² × " + gf2(p.desn) + " m ÷ 2 × 1,25"); add("terra", 100974, vt * 1.25, "carga do solo de empréstimo"); add("terra", 95875, vt * 1.25 * 10, "transporte do empréstimo: DMT 10 km (ajuste)"); notas.push("Terreno em declive: aterro com solo de empréstimo; avalie arrimo na divisa (não incluído)."); }
+
+  /* 3. fundações */
+  const np = Math.max(4, Math.ceil(Ap / (N >= 3 ? 14 : 12)));
+  const baldrame = () => {
+    const b = N > 2 ? 0.2 : 0.15, h = N > 2 ? 0.4 : 0.3, v = L * b * h;
+    add("fund", 96527, L * (b + 0.25) * (h + 0.2), "vala do baldrame: " + gf2(L) + " m × " + gf2(b + 0.25) + " × " + gf2(h + 0.2) + " m");
+    add("fund", 96539, L * h * 2, "fôrma do baldrame: 2 faces × " + gf2(h) + " m × " + gf2(L) + " m");
+    add("fund", 104918, v * 80, "aço: 80 kg/m³ × " + gf2(v) + " m³");
+    add("fund", 96555, v, "baldrame " + gf2(b) + " × " + gf2(h) + " m × " + gf2(L) + " m");
+    add("imp", 98557, L * (b + 2 * h), "impermeabilização do baldrame: topo + 2 faces × " + gf2(L) + " m");
+    return L * (b + 0.25) * (h + 0.2) - v;
+  };
+  let reat = 0;
+  if (p.fund === "sap" || p.fund === "broca"){
+    if (p.fund === "sap"){
+      const s = 0.6 + 0.25 * (N - 1), h = 0.3 + 0.1 * (N - 1), v = s * s * h * 0.8, esc = (s + 0.4) * (s + 0.4) * 1.2;
+      add("fund", N <= 2 ? 96523 : 96521, esc * np, np + " sapatas × (" + gf2(s + 0.4) + " m)² × 1,20 m");
+      add("fund", 96619, s * s * np, "lastro: " + np + " × (" + gf2(s) + " m)²");
+      add("fund", 96538, 4 * s * h * np, "fôrma: " + np + " × 4 × " + gf2(s) + " × " + gf2(h) + " m");
+      add("fund", 104920, v * np * 60, "aço: 60 kg/m³ × " + gf2(v * np) + " m³");
+      add("fund", 96556, v * np, np + " sapatas de " + gf2(s) + " × " + gf2(s) + " m");
+      reat += (esc - v - s * s * 0.05) * np;
+    } else {
+      const ne = np * (N >= 2 ? 2 : 1), prof = 3 + N, vb = 0.25 + 0.15 * (N - 1);
+      add("fund", 101174, ne * prof, ne + " estacas Ø 25 cm × " + gf2(prof) + " m");
+      add("fund", 96523, vb * 1.6 * np, "escavação dos blocos: " + np + " × " + gf2(vb) + " m³ × 1,6");
+      add("fund", 96538, np * 4 * 0.6 * 0.5, "fôrma dos blocos: " + np + " × 4 × 0,60 × 0,50 m");
+      add("fund", 104920, vb * np * 50, "aço dos blocos: 50 kg/m³");
+      add("fund", 96555, vb * np, np + " blocos de " + gf2(vb) + " m³");
+      reat += vb * 0.6 * np;
+      if (N > 3) notas.push("Mais de 3 pavimentos com estaca broca: confirme com sondagem; o usual é estaca hélice contínua (cotar com empresa especializada).");
+    }
+    reat += baldrame();
+  } else if (p.fund === "corr"){
+    const w = 0.5 + 0.15 * (N - 1), v = L * w * 0.25;
+    add("fund", 96527, L * (w + 0.2) * 0.6, "vala: " + gf2(L) + " m × " + gf2(w + 0.2) + " × 0,60 m");
+    add("fund", 96619, L * w, "lastro: " + gf2(L) + " m × " + gf2(w) + " m");
+    add("fund", 104928, L * 0.25 * 2, "fôrma: 2 × 0,25 m × " + gf2(L) + " m");
+    add("fund", 104919, v * 50, "aço: 50 kg/m³ × " + gf2(v) + " m³");
+    add("fund", 104923, v, "sapata corrida " + gf2(w) + " × 0,25 m × " + gf2(L) + " m");
+    reat += L * (w + 0.2) * 0.6 - v;
+    reat += baldrame();
+    if (N > 2) notas.push("Sapata corrida para mais de 2 pavimentos: confirme com o projeto estrutural.");
+  } else {
+    const e = N === 1 ? 0.12 : N === 2 ? 0.15 : 0.2, Ar = Ap * 1.05;
+    add("fund", 95241, Ar, "lastro sob o radier: " + gf2(Ap) + " m² × 1,05");
+    add("fund", 96539, Pext * (e + 0.1), "fôrma da borda: " + gf2(Pext) + " m × " + gf2(e + 0.1) + " m");
+    add("fund", 97092, Ar * 3.11 * (N > 1 ? 2 : 1), "tela Q-196 (3,11 kg/m²)" + (N > 1 ? " em 2 camadas" : ""));
+    add("fund", 97096, Ar * e, "radier e = " + gf2(e) + " m × " + gf2(Ar) + " m²");
+    if (N > 2) notas.push("Radier para mais de 2 pavimentos exige projeto estrutural específico.");
+  }
+  if (reat > 0) add("terra", 93382, reat, "reaterro: escavação − volume de concreto");
+
+  /* 4. estrutura */
+  if (p.estr === "conc"){
+    const hp = N <= 2 ? 0.3 : N <= 4 ? 0.4 : 0.5, vp = np * bEst * hp * pe * N;
+    add("estr", 92419, np * 2 * (bEst + hp) * pe * N, np + " pilares " + gf2(bEst) + " × " + gf2(hp) + " m × " + gf2(pe) + " m × " + N + " pav.");
+    add("estr", 92763, vp * 110, "aço dos pilares: 110 kg/m³ × " + gf2(vp) + " m³");
+    add("estr", N <= 2 ? 103669 : 103672, vp, "pilares: " + gf2(vp) + " m³");
+    const vv = L * bEst * hv * N;
+    add("estr", 92456, L * (2 * hv + bEst) * N, "fôrma das vigas: " + gf2(L) + " m × (2 × " + gf2(hv) + " + " + gf2(bEst) + ") × " + N);
+    add("estr", 92762, vv * 90, "aço das vigas: 90 kg/m³ × " + gf2(vv) + " m³");
+    add("estr", N === 1 ? 103682 : 103675, vv, "vigas " + gf2(bEst) + " × " + gf2(hv) + " m × " + gf2(L) + " m × " + N);
+  } else {
+    add("alv", 105034, L * 2, "cinta de amarração: meia altura e respaldo × " + gf2(L) + " m");
+    if (N > 1) notas.push("Alvenaria com cintas sem pilares é indicada só para térreas; para " + N + " pavimentos use concreto armado.");
+  }
+  const nLajeEntre = N - 1, nLaje = nLajeEntre + (temLajeTopo ? 1 : 0);
+  if (nLaje){
+    if (p.laje === "mac"){
+      const e = N === 1 ? 0.1 : 0.12, Al = Ap * nLaje;
+      add("estr", 92514, Al, "fôrma de laje maciça: " + gf2(Ap) + " m² × " + nLaje);
+      add("estr", 92770, Al * e * 85, "aço da laje: 85 kg/m³ × " + gf2(Al * e) + " m³");
+      add("estr", N === 1 ? 103682 : 103675, Al * e, "laje maciça e = " + gf2(e) + " m × " + gf2(Al) + " m²");
+    } else {
+      if (nLajeEntre) add("estr", 101947, Ap * nLajeEntre, "laje pré-moldada de piso: " + gf2(Ap) + " m² × " + nLajeEntre);
+      if (temLajeTopo) add("estr", p.cob === "laje" ? 101947 : 106059, Ap, "laje pré-moldada " + (p.cob === "laje" ? "de cobertura" : "de forro") + ": " + gf2(Ap) + " m²");
+    }
+  }
+  if (N >= 2){ add("estr", 102074, 1.4 * (N - 1), "escada em U: 1,40 m³ por lance × " + (N - 1)); add("esq", 99858, 6 * (N - 1), "corrimão: 6 m por lance × " + (N - 1)); }
+  if (N >= 4) notas.push("Edifício com " + N + " pavimentos: elevador não tem composição no SINAPI; inclua cotação de fornecedor.");
+
+  /* 5. alvenaria */
+  const alvA = Math.max(0, L * (pe - hv) * N - (abInt + abExt + janM2) * N);
+  add("alv", p.alv === "c9" ? 103328 : p.alv === "c14" ? 103334 : 103318, alvA, gf2(L) + " m de paredes × " + gf2(pe - hv) + " m × " + N + " − vãos" + memo);
+  add("alv", bAlv < 0.1 ? 105022 : 105021, ((portasInt + janLarg / 1.2) * N + pExt) * 1.4, "vergas: (portas + janelas) × 1,40 m");
+  add("alv", bAlv < 0.1 ? 105028 : 105027, janLarg * N + 0.6 * (janLarg / 1.2) * N, "contravergas sob as janelas");
+  if (p.estr === "conc") add("alv", 93200, L * N, "encunhamento sob as vigas: " + gf2(L) + " m × " + N);
+
+  /* 6. cobertura */
+  const Ac = Ap * 1.15, cum = Math.sqrt(Ap) * 1.2;
+  if (p.cob === "cer"){ add("cob", 92539, Ac, "telhado: " + gf2(Ap) + " m² × 1,15"); add("cob", 94195, Ac, "telhado: " + gf2(Ap) + " m² × 1,15"); add("cob", 94221, cum, "cumeeira"); }
+  if (p.cob === "fib"){ add("cob", 92544, Ac, "telhado: " + gf2(Ap) + " m² × 1,15"); add("cob", 94207, Ac, "telhado: " + gf2(Ap) + " m² × 1,15"); add("cob", 94451, cum, "cumeeira"); }
+  if (p.cob === "met"){ add("cob", 92544, Ac, "telhado: " + gf2(Ap) + " m² × 1,15"); add("cob", 94216, Ac, "telhado: " + gf2(Ap) + " m² × 1,15"); add("cob", 100326, cum, "cumeeira"); }
+  if (p.cob === "laje"){ add("imp", 98546, Ap * 1.08, "manta asfáltica na laje: " + gf2(Ap) + " m² × 1,08 (subidas)"); add("cob", 94231, Pext, "rufo no perímetro"); }
+  else add("cob", 94228, Pext * 0.5, "calhas: metade do perímetro");
+  const nDesc = Math.max(2, Math.ceil(Pext / 12));
+  add("inst", 89578, (pe * N + 0.6) * nDesc, nDesc + " descidas de água pluvial × " + gf2(pe * N + 0.6) + " m");
+
+  /* 7. impermeabilização de áreas molhadas */
+  const molImp = (banPiso + servPiso) + 0.3 * (banPerim + servPerim);
+  add("imp", 98555, molImp * N, "banheiros e serviço: piso + 0,30 m nas paredes × " + N);
+
+  /* 8. instalações */
+  if (p.eletr){
+    const fT = pop ? 6 : alto ? 4 : 5, fL = pop ? 10 : alto ? 6 : 8;
+    const tom = Math.ceil(Atot / fT), luz = Math.ceil(Atot / fL), itp = Math.ceil(luz * 0.8);
+    add("inst", 91996, tom, "1 tomada a cada " + fT + " m² × " + gf2(Atot) + " m²");
+    add("inst", 91953, itp, "interruptores: 80% dos pontos de luz");
+    add("inst", pop ? 103782 : 103786, luz, "1 ponto de luz a cada " + fL + " m²");
+    add("inst", 91940, tom + itp, "caixas 4×2 para tomadas e interruptores");
+    add("inst", 91854, (tom + luz) * 5, "eletroduto: 5 m por ponto");
+    add("inst", 91926, tom * 5 * 3, "cabo 2,5 mm²: 3 condutores × 5 m por tomada");
+    add("inst", 91925, luz * 5 * 3, "cabo 1,5 mm²: 3 condutores × 5 m por ponto de luz");
+    if (nb) add("inst", 91930, nb * 20 * 3, "cabo 6 mm² dos chuveiros: " + nb + " × 20 m × 3");
+    add("inst", Atot / nu > 250 ? 101879 : 101875, nu + (nu > 1 ? 1 : 0), "quadro de distribuição" + (nu > 1 ? ": 1 por unidade + condomínio" : ""));
+    add("inst", 93654, 4 * nu + nb + Math.ceil(Atot / 35), "disjuntores: 4 por unidade + 1 por chuveiro + 1 a cada 35 m²");
+    add("inst", 101502, nu + (nu > 1 ? 1 : 0), "entrada de energia (sem o poste)" + (nu > 1 ? ": 1 por unidade + condomínio" : ""));
+    add("inst", 96986, 3, "aterramento: 3 hastes");
+  }
+  if (p.spda || N >= 3) add("inst", 96994, Math.max(1, Math.ceil(Ap / 400)), "para-raios Franklin");
+  if (p.hidro){
+    const pts = nb * 4 + nCoz * 2 + nServ * 3 + 1;
+    add("inst", 89402, pts * 5, pts + " pontos de água × 5 m");
+    if (N > 1) add("inst", 89446, pe * N * 3, "prumadas: 3 × " + gf2(pe * N) + " m");
+    add("inst", 94792, nb + 2 * nu, "registros: 1 por banheiro + 2 por unidade");
+    if (alto) add("inst", 103520, Math.max(1, Math.ceil(nPessoas / 5)), "aquecimento solar: 1 boiler de 400 L a cada 5 pessoas");
+    add("inst", 102623, Math.max(1, Math.ceil(nPessoas * (com ? 50 : 200) / 1000)), "reservação: " + nPessoas + " pessoas × " + (com ? 50 : 200) + " L");
+  }
+  if (p.esgoto){
+    add("inst", 89714, nb * 5 + 12 + (N > 1 ? pe * N * 2 : 0), "esgoto 100 mm: 5 m por banheiro + 12 m de saída" + (N > 1 ? " + tubos de queda" : ""));
+    add("inst", 89712, (nb * 3 + nCoz + nServ * 2) * 3, "esgoto 50 mm: 3 m por ponto");
+    add("inst", 104328, nb + nServ, "caixas sifonadas");
+    add("inst", 97902, 2 + Math.floor(Atot / 150), "caixas de inspeção");
+    if (nCoz) add("inst", nCoz > 4 ? 98108 : 98107, Math.max(1, Math.ceil(nCoz / 8)), "caixa de gordura");
+    if (p.fossa){ add("inst", nPessoas <= 5 ? 98052 : 98053, 1, "tanque séptico para " + nPessoas + " pessoas"); add("inst", nPessoas <= 5 ? 98062 : 98063, 1, "sumidouro"); }
+  }
+  if (nb){
+    add("inst", pop ? 86931 : alto ? 100878 : 86932, nb, nb + " banheiros");
+    add("inst", pop ? 86939 : 86940, nb, nb + " banheiros");
+    if (alto) add("inst", 86895, nb, "bancadas de granito nos banheiros");
+    add("inst", alto ? 100857 : 100860, nb, nb + " banheiros");
+  }
+  if (nCoz) add("inst", pop ? 86933 : 93441, nCoz, "pia da cozinha com cuba" + (nu > 1 ? ": 1 por unidade" : ""));
+  if (nServ) add("inst", pop ? 86920 : 86919, nServ, "tanque da área de serviço" + (nu > 1 ? ": 1 por unidade" : ""));
+  if (N >= 3) notas.push("Prevenção e combate a incêndio, gás, interfone e CFTV não foram incluídos.");
+
+  /* 9. revestimentos */
+  const parInt = parIntLev != null ? parIntLev * N : Math.max(0, (2 * Lint + Pext) * pe * N - (2 * abInt + abExt + janM2) * N);
+  const hMol = p.revMol === "inteira" ? pe : 1.5;
+  const revA = (banPerim * hMol + cozPerim * (alto ? pe : 1.5) + servPerim * 1.5) * N;
+  const parExt = Math.max(0, Pext * (pe * N + 0.5) - (janM2 + abExt) * N);
+  add("rev", 87879, parInt, "paredes internas, todas as faces" + memo);
+  add("rev", 104959, parInt, "massa única interna");
+  add("rev", 87905, parExt, "fachadas: " + gf2(Pext) + " m × " + gf2(pe * N + 0.5) + " m − vãos");
+  add("rev", N <= 2 ? 87794 : 104234, parExt, "massa única externa");
+  add("rev", alto ? 104611 : p.revMol === "inteira" ? 87273 : 87267, revA, "cerâmica em banheiros, cozinha e serviço: perímetro × " + gf2(hMol) + " m");
+  const molPiso = banPiso + cozPiso + servPiso, seco = Math.max(0, util - molPiso);
+  if (p.fund !== "radier") add("rev", 95241, util, "lastro do piso térreo: " + gf2(util) + " m²");
+  add("rev", 87632, utilT, "contrapiso: área útil " + gf2(utilT) + " m²");
+  add("rev", alto ? 87263 : 87248, molPiso * N, "piso das áreas molhadas");
+  const pisoCod = { cer:87248, porc:87263, vin:101727, lam:98683, gran:98671 }[p.piso] || 87248;
+  add("rev", pisoCod, seco * N, "piso das áreas secas: " + gf2(seco) + " m² × " + N);
+  const rod = Math.max(0, ((2 * Lint + Pext) - banPerim - cozPerim - servPerim) * N - portasInt * 1.6 * N);
+  add("rev", p.piso === "gran" ? 98685 : 88648, rod, "rodapé: perímetro das áreas secas − portas");
+  if (!pop) add("rev", 98689, portasInt * 0.8 * N + pExt * 0.9, "soleiras das portas");
+  add("rev", pop ? 101967 : 101965, janLarg * N, "peitoris das janelas");
+  /* tetos */
+  const tetoLaje = util * (nLajeEntre + (temLajeTopo ? 1 : 0)), topoSemLaje = temLajeTopo ? 0 : util;
+  let forroA = 0, tetoReb = 0;
+  if (p.forro === "sem"){ tetoReb = tetoLaje; if (topoSemLaje){ forroA = topoSemLaje; notas.push("Sem laje no último pavimento: incluí forro de PVC no teto."); } }
+  else forroA = utilT;
+  if (forroA) add("rev", p.forro === "gesso" ? 96109 : 96485, forroA, "forro: área útil " + gf2(forroA) + " m²");
+  if (tetoReb){ add("rev", 87886, tetoReb, "chapisco no teto (laje)"); add("rev", 90408, tetoReb, "reboco do teto (laje)"); }
+
+  /* 10. esquadrias */
+  const nBanP = Math.min(nb, portasInt * N);
+  const pInt = Math.max(0, portasInt * N - nBanP);
+  add("esq", pop ? 91333 : alto ? 90845 : 91332, pInt, "portas internas" + memo);
+  if (!alto) add("esq", pop ? 91307 : 91306, pInt, "fechaduras das portas internas");
+  add("esq", pop ? 91331 : alto ? 90848 : 91330, nBanP, "portas dos banheiros");
+  add("esq", pop ? 91305 : 90831, nBanP, "fechaduras de banheiro");
+  add("esq", pop ? 91316 : 94805, pExt, "portas externas" + (nu > 1 ? ": 1 por unidade + acesso" : ""));
+  if (alto || pop) add("pint", 102221, (pop ? pExt : pInt + nBanP) * 1.68 * 2 * 1.15, "pintura das portas de madeira (2 faces + batentes)");
+  const janBan = nb * 0.36, janSoc = Math.max(0, janM2 * N - janBan);
+  add("esq", { alu:94570, pvc:100663, mad:100665 }[p.esq] || 94570, janSoc, "janelas: área útil ÷ 7 (iluminação e ventilação)");
+  add("esq", p.esq === "pvc" ? 100661 : 94569, janBan, "basculantes dos banheiros: 0,36 m² cada");
+  if (p.esq === "mad") notas.push("Janelas de madeira do SINAPI não incluem vidro: acrescente o vidro.");
+
+  /* 11. pintura */
+  const pintW = Math.max(0, parInt - revA);
+  add("pint", 88485, pintW, "selador nas paredes internas");
+  if (alto) add("pint", 88497, pintW, "massa corrida nas paredes");
+  add("pint", pop ? 104641 : alto ? 88489 : 104642, pintW, "paredes internas sem cerâmica");
+  const tetoPint = (p.forro === "gesso" ? forroA : 0) + tetoReb;
+  if (tetoPint) add("pint", pop ? 104639 : alto ? 88488 : 104640, tetoPint, "tetos (gesso ou laje rebocada)");
+  add("pint", N <= 2 ? 88415 : 88411, parExt, "selador externo");
+  add("pint", N <= 2 ? (alto ? 88431 : 88423) : 88417, parExt, "textura acrílica nas fachadas");
+
+  /* 12. externas e limpeza */
+  if (p.calcada){ add("pav", 95241, Pext * 0.8, "calçada em volta: perímetro × 0,80 m (base)"); add("pav", 106789, Pext * 0.8, "calçada em volta: acabamento cimentado"); }
+  add("limp", 99803, utilT, "limpeza final dos pisos");
+  return { itens:out, notas, area:Atot, origem, prazo:Math.max(2, Math.min(36, Math.round(N === 1 ? 3 + Ap / 60 : 4 + Atot / 150))) };
+}
+
+function genGalpao(p, add, notas, out){
+  const C = Math.max(5, +p.gc || 40), W = Math.max(5, +p.gl || 20), H = Math.max(3.5, +p.gh || 8), A = C * W, Pr = 2 * (C + W), nb = Math.max(0, Math.round(p.gnb));
+  add("prelim", 98524, A * 1.2, "limpeza: " + gf2(A) + " m² × 1,20");
+  add("prelim", 105009, Pr + 8, "gabarito: perímetro " + gf2(Pr) + " m + 8 m");
+  const vt = A * (+p.desn || 0) / 2;
+  if (p.terreno === "aclive") add("terra", 107614, vt, "corte: " + gf2(A) + " m² × desnível ÷ 2");
+  if (p.terreno === "declive"){ add("terra", 96386, vt * 1.25, "aterro compactado"); add("terra", 100974, vt * 1.25, "carga do empréstimo"); add("terra", 95875, vt * 1.25 * 10, "transporte DMT 10 km (ajuste)"); }
+  const lin = Math.ceil(C / 6) + 1, nP = 2 * lin + (W > 20 ? lin : 0) + 2 * Math.max(0, Math.ceil(W / 6) - 1);
+  const s = 1.5, hs = 0.6, v = s * s * hs * 0.8;
+  add("fund", 96521, (s + 0.6) * (s + 0.6) * 1.5 * nP, nP + " sapatas (pórticos a cada 6 m)");
+  add("fund", 96619, s * s * nP, "lastro das sapatas");
+  add("fund", 96538, 4 * s * hs * nP, "fôrma das sapatas");
+  add("fund", 104920, v * nP * 60, "aço: 60 kg/m³");
+  add("fund", 96556, v * nP, nP + " sapatas de 1,50 × 1,50 m");
+  add("fund", 96527, Pr * 0.45 * 0.6, "vala do baldrame do fechamento");
+  add("fund", 96539, Pr * 0.4 * 2, "fôrma do baldrame");
+  add("fund", 104918, Pr * 0.2 * 0.4 * 80, "aço do baldrame");
+  add("fund", 96555, Pr * 0.2 * 0.4, "baldrame 0,20 × 0,40 m × " + gf2(Pr) + " m");
+  add("imp", 98557, Pr * 1.0, "impermeabilização do baldrame");
+  add("terra", 93382, ((s + 0.6) * (s + 0.6) * 1.5 - v) * nP, "reaterro das sapatas");
+  const kg = 18 + 0.8 * Math.max(0, W - 10) + 1.2 * Math.max(0, H - 6);
+  add("estr", 100378, A * kg, "estrutura metálica: " + gf2(kg) + " kg/m² × " + gf2(A) + " m²");
+  notas.push("Estrutura metálica estimada em " + gf2(kg) + " kg/m², com a composição de tesoura de aço do SINAPI (sem pintura). Confirme com o projeto estrutural.");
+  if (W > 12) notas.push("Vão de " + gf2(W) + " m: maior que o da composição SINAPI (até 12 m); o preço por kg é uma aproximação.");
+  add("pav", 100576, A, "regularização do subleito");
+  add("pav", 96396, A * 0.15, "base de brita graduada 15 cm");
+  add("rev", p.gpiso === "20" ? 103065 : 103075, A, "piso de concreto " + p.gpiso + " cm");
+  const alvA = Math.max(0, Pr * 3 - 24);
+  add("alv", 103318, alvA, "fechamento em bloco até 3 m de altura − 2 portões");
+  add("rev", 87905, alvA, "chapisco externo"); add("rev", 87879, alvA, "chapisco interno");
+  add("rev", 87794, alvA, "reboco externo"); add("rev", 104959, alvA, "reboco interno");
+  add("pint", 88415, alvA, "selador externo"); add("pint", 88423, alvA, "textura externa"); add("pint", 104641, alvA, "pintura interna");
+  add("cob", 94213, Math.max(0, Pr * (H - 3) - 12), "fechamento lateral em telha de aço acima de 3 m");
+  add("cob", p.gcob === "met" ? 94216 : 94213, A * 1.08, "cobertura: " + gf2(A) + " m² × 1,08");
+  add("cob", 100326, C, "cumeeira");
+  add("cob", 94229, 2 * C, "calhas nas duas laterais");
+  add("inst", 89578, (H + 0.5) * (2 * Math.ceil(C / 15) + 2), "descidas de água pluvial");
+  const lum = Math.ceil(A / 20), tom = Math.ceil(A / 60) + 4;
+  add("inst", 105543, lum, "1 luminária LED a cada 20 m²");
+  add("inst", 91997, tom, "tomadas 20 A");
+  add("inst", 91940, tom, "caixas 4×2");
+  add("inst", 91854, (lum + tom) * 8, "eletroduto: 8 m por ponto");
+  add("inst", 91926, (lum + tom) * 8 * 3, "cabo 2,5 mm²");
+  add("inst", 101879, 1, "quadro de distribuição");
+  add("inst", 93655, Math.ceil(lum / 10 + tom / 4) + 4, "disjuntores");
+  add("inst", 101502, 1, "entrada de energia");
+  add("inst", 96986, 4, "aterramento");
+  add("inst", 96994, Math.max(1, Math.ceil(A / 1500)), "para-raios Franklin");
+  if (nb){
+    add("alv", 103328, nb * 7.4 * 2.8, "paredes dos banheiros");
+    add("rev", 87265, nb * 7.4 * 2.8, "cerâmica nas paredes dos banheiros");
+    add("rev", 87248, nb * 3.2, "piso dos banheiros");
+    add("imp", 98555, nb * (3.2 + 0.3 * 7.4), "impermeabilização dos banheiros");
+    add("inst", 86931, nb, "bacias"); add("inst", 86939, nb, "lavatórios");
+    add("inst", 89402, nb * 20, "água fria: 20 m por banheiro"); add("inst", 89714, nb * 8 + 10, "esgoto 100 mm");
+    add("inst", 104328, nb, "caixas sifonadas"); add("inst", 97902, 2, "caixas de inspeção"); add("inst", 102623, 1, "caixa d'água");
+    add("esq", 91331, nb, "portas dos banheiros"); add("esq", 91305, nb, "fechaduras");
+  }
+  notas.push("Portões de acesso do galpão não têm composição SINAPI equivalente: inclua cotação de fornecedor.");
+  add("limp", 99803, nb * 3.2, "limpeza dos pisos cerâmicos");
+  return { itens:out, notas, area:A, origem:"medidas digitadas", prazo:Math.max(2, Math.min(24, Math.round(3 + A / 400))) };
+}
+
+function genPav(p, add, notas, out){
+  const C = Math.max(1, +p.pc || 100), Lx = Math.max(1, +p.pl || 7), A = C * Lx, Vc = Math.max(0, +p.pcorte || 0), Va = Math.max(0, +p.paterro || 0), dmt = Math.max(0, +p.pdmt || 0), dmtb = Math.max(0, +p.pdmtb || 0);
+  add("prelim", 98524, A * 1.2, "limpeza da faixa: " + gf2(A) + " m² × 1,20");
+  if (Vc) add("terra", 101125, Vc, "corte com carga: " + gf2(Vc) + " m³");
+  if (Va) add("terra", 96386, Va, "aterro compactado: " + gf2(Va) + " m³");
+  const nec = Va * 1.25, sobra = Vc - nec;
+  if (sobra > 0 && dmt) add("terra", 95875, sobra * 1.25 * dmt, "bota-fora: " + gf2(sobra) + " m³ × 1,25 × " + gf2(dmt) + " km");
+  if (sobra < 0){ add("terra", 101125, -sobra, "escavação de empréstimo: " + gf2(-sobra) + " m³"); if (dmt) add("terra", 95875, -sobra * 1.25 * dmt, "transporte do empréstimo × " + gf2(dmt) + " km"); }
+  add("pav", 100576, A, "regularização do subleito: " + gf2(C) + " × " + gf2(Lx) + " m");
+  if (+p.pesub > 0){ const v = A * p.pesub / 100; add("pav", 101768, v, "sub-base de solo: " + gf2(A) + " m² × " + p.pesub + " cm"); notas.push("Sub-base de solo estabilizado: a composição não inclui o solo, a escavação e o transporte."); }
+  if (+p.pebase > 0 && p.prev !== "int"){
+    const e = +p.pebase, v = (Lx + 0.2) * C * e / 100, cod = e <= 12 ? 105727 : e <= 17 ? 96396 : 105730;
+    add("pav", cod, v, "base de brita graduada " + e + " cm × " + gf2(Lx + 0.2) + " m × " + gf2(C) + " m");
+    add("pav", 100974, v * 1.3, "carga da brita");
+    if (dmtb) add("pav", 95875, v * 1.3 * dmtb, "transporte da brita: " + gf2(v * 1.3) + " m³ × " + gf2(dmtb) + " km");
+  }
+  if (p.prev === "cbuq"){
+    add("pav", 102470, A, "imprimação"); const v = A * (+p.pecb || 5) / 100;
+    add("pav", 95995, v, "CBUQ " + (p.pecb || 5) + " cm × " + gf2(A) + " m²");
+    if (dmtb) add("pav", 95875, v * dmtb, "transporte da massa asfáltica × " + gf2(dmtb) + " km");
+  }
+  if (p.prev === "tsd"){ add("pav", 102470, A, "imprimação"); add("pav", 104389, A, "tratamento superficial duplo"); }
+  if (p.prev === "par") add("pav", 101169, A, "paralelepípedo: " + gf2(A) + " m²");
+  if (p.prev === "int") add("pav", 92404, A, "intertravado 8 cm: " + gf2(A) + " m²");
+  if (p.pmf) add("pav", 94273, 2 * C, "meio-fio nos dois lados");
+  if (p.psarj) add("pav", 94287, 2 * C, "sarjeta nos dois lados");
+  if (+p.pcal > 0){ const ac = 2 * C * p.pcal; add("pav", 95241, ac, "calçadas: 2 × " + gf2(C) + " m × " + gf2(p.pcal) + " m (base)"); add("pav", 106789, ac, "calçadas: acabamento"); }
+  notas.push("Drenagem (bocas de lobo, galerias) e sinalização não foram incluídas.");
+  return { itens:out, notas, area:A, origem:"medidas digitadas", prazo:Math.max(1, Math.min(24, Math.round(1 + A / 3000))) };
+}
+
+/* ---------- tela do gerador ---------- */
+let genRes = null, genSel = null;
+function genOpt(id, lbl, opts, help){
+  return '<label for="' + id + '">' + lbl + '</label><select id="' + id + '" data-g="' + id.slice(2) + '">' +
+    Object.entries(opts).map(([k, v]) => '<option value="' + k + '"' + (String(gen[id.slice(2)]) === k ? " selected" : "") + '>' + esc(v) + '</option>').join("") + '</select>' + (help ? '<p class="hint" style="margin:2px 0 0">' + help + '</p>' : "");
+}
+function genNum(id, lbl, step, help){
+  return '<label for="' + id + '">' + lbl + '</label><input type="text" inputmode="decimal" id="' + id + '" data-g="' + id.slice(2) + '" data-num="1" value="' + esc(String(gen[id.slice(2)]).replace(".", ",")) + '">' + (help ? '<p class="hint" style="margin:2px 0 0">' + help + '</p>' : "");
+}
+function genChk(id, lbl){ return '<label class="chk"><input type="checkbox" id="' + id + '" data-g="' + id.slice(2) + '"' + (gen[id.slice(2)] ? " checked" : "") + '> ' + lbl + '</label>'; }
+function genForm(){
+  const t = gen.tipo, ed = t === "terrea" || t === "sobrado" || t === "comercial";
+  const R = window.qkLevAPI ? window.qkLevAPI.resumo() : null;
+  let h = '<div class="gen-grid">' +
+    genOpt("g-tipo", "Tipo de obra", GEN_TIPOS) +
+    (t !== "pav" ? genOpt("g-padrao", "Padrão de acabamento", GEN_PAD) : "") +
+    '<label for="g-cliente">Cliente</label><input type="text" id="g-cliente" data-g="cliente" value="' + esc(gen.cliente) + '">' +
+    '<label for="g-obra">Obra / endereço</label><input type="text" id="g-obra" data-g="obra" value="' + esc(gen.obra) + '">' + '</div>';
+  if (ed){
+    h += '<h3>Medidas</h3><div class="gen-grid">' +
+      genOpt("g-fonte", "De onde tirar as medidas", { dig:"Digitar a área", lev:"Planta do Levantamento" + (R ? " (" + R.n + " ambientes, " + gf2(R.constr) + " m²)" : " (nenhum ambiente medido)") },
+        R ? "Usa os ambientes medidos como planta de um pavimento." : "Meça os ambientes na seção Levant. para usar esta opção.") +
+      (gen.fonte === "lev" && R ? "" : genNum("g-Ap", "Área construída por pavimento (m²)")) +
+      (t === "terrea" ? "" : genNum("g-n", "Número de pavimentos (" + (t === "sobrado" ? "2 a 6" : "1 a 6") + ")") + genNum("g-nu", t === "comercial" ? "Unidades (lojas / salas)" : "Unidades (casas / apartamentos)", 1, "1 para uma casa só; cada unidade tem cozinha, quadro e medidor próprios")) +
+      genNum("g-pe", "Pé-direito (m)") +
+      genNum("g-nb", "Banheiros (total da obra)") +
+      (t === "comercial" ? "" : genNum("g-nq", "Quartos (total da obra)")) +
+      genChk("g-coz", t === "comercial" ? "Copa / cozinha" : "Cozinha") + (t === "comercial" ? "" : genChk("g-serv", "Área de serviço")) + '</div>';
+    h += '<h3>Terreno e fundação</h3><div class="gen-grid">' +
+      genOpt("g-terreno", "Terreno", { plano:"Plano", aclive:"Aclive (sobe)", declive:"Declive (desce)" }) +
+      (gen.terreno !== "plano" ? genNum("g-desn", "Desnível médio (m)") : "") +
+      genOpt("g-fund", "Fundação", { sap:"Sapata isolada", corr:"Sapata corrida", radier:"Radier", broca:"Estaca broca + bloco" }) + '</div>';
+    h += '<h3>Estrutura e cobertura</h3><div class="gen-grid">' +
+      genOpt("g-estr", "Estrutura", { conc:"Concreto armado (pilares e vigas)", cinta:"Alvenaria com cintas (só térrea popular)" }) +
+      genOpt("g-laje", "Laje", { pre:"Pré-moldada (treliçada)", mac:"Maciça", sem:"Sem laje no último pavimento" }) +
+      genOpt("g-cob", "Cobertura", { cer:"Telha cerâmica", fib:"Telha de fibrocimento", met:"Telha metálica termoacústica", laje:"Laje impermeabilizada (sem telhado)" }) +
+      genOpt("g-alv", "Alvenaria", { c9:"Bloco cerâmico 9 cm", c14:"Bloco cerâmico 14 cm", bc:"Bloco de concreto 14 cm" }) + '</div>';
+    h += '<h3>Acabamentos</h3><div class="gen-grid">' +
+      genOpt("g-piso", "Piso das áreas secas", { cer:"Cerâmico", porc:"Porcelanato", vin:"Vinílico", lam:"Laminado", gran:"Granito" }) +
+      genOpt("g-revMol", "Cerâmica nas paredes molhadas", { meia:"Meia altura (1,50 m)", inteira:"Altura inteira" }) +
+      genOpt("g-forro", "Forro", { gesso:"Gesso", pvc:"PVC", sem:"Sem forro (teto da laje rebocado)" }) +
+      genOpt("g-esq", "Janelas", { alu:"Alumínio", pvc:"PVC", mad:"Madeira" }) + '</div>';
+    h += '<h3>Instalações e extras</h3><div class="gen-grid">' + genChk("g-eletr", "Instalação elétrica") + genChk("g-hidro", "Instalação hidráulica (água fria)") +
+      genChk("g-esgoto", "Instalação sanitária (esgoto)") + genChk("g-fossa", "Fossa e sumidouro (sem rede de esgoto)") + genChk("g-spda", "Para-raios (SPDA)") + genChk("g-calcada", "Calçada em volta") + '</div>';
+  } else if (t === "galpao"){
+    h += '<h3>Galpão</h3><div class="gen-grid">' + genNum("g-gc", "Comprimento (m)") + genNum("g-gl", "Largura / vão (m)") + genNum("g-gh", "Pé-direito (m)") +
+      genOpt("g-gpiso", "Piso de concreto", { "15":"15 cm (uso geral)", "20":"20 cm (carga pesada)" }) +
+      genOpt("g-gcob", "Cobertura", { met:"Telha termoacústica", aco:"Telha de aço simples" }) + genNum("g-gnb", "Banheiros") +
+      genOpt("g-terreno", "Terreno", { plano:"Plano", aclive:"Aclive", declive:"Declive" }) + (gen.terreno !== "plano" ? genNum("g-desn", "Desnível médio (m)") : "") + '</div>';
+  } else {
+    h += '<h3>Via</h3><div class="gen-grid">' + genNum("g-pc", "Comprimento (m)") + genNum("g-pl", "Largura da pista (m)") +
+      genOpt("g-prev", "Revestimento", { cbuq:"Concreto asfáltico (CBUQ)", tsd:"Tratamento superficial duplo (TSD)", par:"Paralelepípedo", int:"Intertravado 8 cm" }) +
+      (gen.prev === "cbuq" ? genNum("g-pecb", "Espessura do CBUQ (cm)") : "") +
+      (gen.prev !== "int" ? genNum("g-pebase", "Base de brita graduada (cm, 0 = sem)") : "") + genNum("g-pesub", "Sub-base de solo (cm, 0 = sem)") +
+      genNum("g-pcorte", "Volume de corte (m³)") + genNum("g-paterro", "Volume de aterro (m³)") + genNum("g-pdmt", "Distância do bota-fora / empréstimo (km)") +
+      genNum("g-pdmtb", "Distância da pedreira / usina (km)") + genChk("g-pmf", "Meio-fio nos dois lados") + genChk("g-psarj", "Sarjeta nos dois lados") + genNum("g-pcal", "Largura de cada calçada (m, 0 = sem)") + '</div>';
+  }
+  h += '<div class="gen-grid">' + genChk("g-adm", "Administração local (mestre de obras e engenheiro)") + genNum("g-bdi", "BDI (%)") + '</div>';
+  return h;
+}
+async function genPreview(){
+  if (!state.data.sinapi) await loadBase("sinapi");
+  const r = genCalc(gen), B = state.data.sinapi;
+  genRes = r; genSel = r.itens.map(() => true);
+  r.itens.forEach(it => { const c = B && B.byCode.get(it.cod); it.desc = c ? c.descricao : ""; it.un = c ? c.unidade : ""; it.base = "sinapi"; });
+  r.itens = r.itens.filter(it => it.desc);
+  genSel = r.itens.map(() => true);
+  genRenderPrev();
+}
+function genTotal(){
+  const itens = genRes.itens.filter((x, i) => genSel[i]).map(x => ({ base:"sinapi", cod:x.cod, desc:x.desc, un:x.un, qty:x.qty }));
+  const k = cotCalc({ itens, bdi:+gen.bdi || 0 });
+  return { venda:k.venda, porM2:genRes.area ? k.venda / genRes.area : 0, n:itens.length, res:k.res };
+}
+function genRenderPrev(){
+  const box = $("gen-body"), r = genRes, T = genTotal();
+  const grupos = {}; r.itens.forEach((it, i) => { (grupos[it.et] = grupos[it.et] || []).push(i); });
+  let h = '<div class="gen-tot"><b>R$ ' + fmt(T.venda, 2) + '</b><span>' + T.n + ' serviços · ' + (gen.tipo === "pav" ? "R$ " + fmt(T.porM2, 2) + " por m² de via" : "R$ " + fmt(T.porM2, 2) + " por m²") + ' · BDI ' + fmt(+gen.bdi || 0, 2) + '% · prazo sugerido ' + r.prazo + ' meses</span></div>' +
+    '<p class="note" style="margin:6px 0">Medidas: ' + esc(r.origem) + '. Desmarque o que não quiser e corrija as quantidades se precisar. Depois de gerar, tudo continua editável em Cotações.</p>' +
+    (r.notas.length ? '<div class="gen-nota">' + r.notas.map(n => '<p>⚠ ' + esc(n) + '</p>').join("") + '</div>' : "");
+  ETAPAS.forEach(([k, nome]) => {
+    const L = grupos[k]; if (!L) return;
+    h += '<h3>' + esc(nome) + '</h3>' + L.map(i => { const it = r.itens[i];
+      return '<div class="gen-it"><label class="chk"><input type="checkbox" class="gi-c" data-i="' + i + '"' + (genSel[i] ? " checked" : "") + '> <span><b>' + esc(it.cod) + '</b> ' + esc(it.desc.length > 110 ? it.desc.slice(0, 107) + "..." : it.desc) + '<small>' + esc(it.med) + '</small></span></label>' +
+        '<div class="gen-q"><input type="text" inputmode="decimal" class="gi-q" data-i="' + i + '" value="' + esc(String(it.qty).replace(".", ",")) + '" aria-label="Quantidade"><span>' + esc(unitPretty(it.un)) + '</span></div></div>'; }).join("");
+  });
+  h += '<div class="acts" style="position:sticky;bottom:0;background:var(--card,#fff);padding:10px 0"><button type="button" class="btn" id="gen-back">‹ Voltar às perguntas</button><button type="button" class="btn pri" id="gen-make">Gerar orçamento</button></div>';
+  box.innerHTML = h; box.scrollTop = 0;
+}
+function genOpen(){
+  let ov = $("gen-ov");
+  if (!ov){
+    ov = document.createElement("div"); ov.id = "gen-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Gerar orçamento automático");
+    ov.innerHTML = '<div class="gen-box"><div class="gen-head"><h2>Gerar orçamento automático</h2><button type="button" class="btn sm" id="gen-x" aria-label="Fechar">Fechar</button></div><div id="gen-body"></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener("click", genClick); ov.addEventListener("change", genChange); ov.addEventListener("input", genInput);
+  }
+  ov.hidden = false; document.body.style.overflow = "hidden"; genRenderForm();
+}
+function genRenderForm(){
+  $("gen-body").innerHTML = '<p class="note" style="margin-top:0">Responda sobre a obra. O Quantifik escolhe os serviços do SINAPI-BA, da locação à limpeza final, e calcula as quantidades. Você confere e edita antes de gerar.</p>' + genForm() +
+    '<div class="acts" style="position:sticky;bottom:0;background:var(--card,#fff);padding:10px 0"><button type="button" class="btn pri" id="gen-go">Ver serviços e quantidades ›</button></div>';
+}
+function genClose(){ const ov = $("gen-ov"); if (ov) ov.hidden = true; document.body.style.overflow = ""; }
+function genChange(e){
+  const t = e.target, k = t.dataset && t.dataset.g;
+  if (k){ gen[k] = t.type === "checkbox" ? t.checked : t.dataset.num ? (num(t.value) || 0) : t.value;
+    if (k === "padrao") Object.assign(gen, { pop:{ forro:"pvc", piso:"cer", cob:"fib", revMol:"meia" }, med:{ forro:"gesso", piso:gen.tipo === "comercial" ? "porc" : "cer", cob:"cer", revMol:"meia" }, alto:{ forro:"gesso", piso:"porc", cob:"cer", revMol:"inteira" } }[gen.padrao] || {});
+    if (k === "tipo"){ if (gen.tipo === "sobrado" && gen.n < 2) gen.n = 2; if (gen.tipo === "comercial" && gen.piso === "cer") gen.piso = "porc"; }
+    if (k === "fonte" && gen.fonte === "lev"){ const R = window.qkLevAPI && window.qkLevAPI.resumo(); if (R){ if (R.ban.n) gen.nb = R.ban.n * (gen.tipo === "terrea" ? 1 : gen.n); if (R.qto) gen.nq = R.qto * (gen.tipo === "terrea" ? 1 : gen.n); } }
+    genSave(); if (t.tagName === "SELECT" || t.type === "checkbox") genRenderForm(); return; }
+  if (t.classList.contains("gi-c")){ genSel[+t.dataset.i] = t.checked; genUpdTot(); }
+}
+function genInput(e){
+  const t = e.target;
+  if (t.classList.contains("gi-q")){ const v = num(t.value); if (v >= 0){ genRes.itens[+t.dataset.i].qty = v; genUpdTot(); } }
+  else if (t.dataset && t.dataset.g && t.tagName === "INPUT" && t.type !== "checkbox"){ gen[t.dataset.g] = t.dataset.num ? (num(t.value) || 0) : t.value; genSave(); }
+}
+function genUpdTot(){ const T = genTotal(), b = document.querySelector(".gen-tot"); if (b) b.innerHTML = '<b>R$ ' + fmt(T.venda, 2) + '</b><span>' + T.n + ' serviços · R$ ' + fmt(T.porM2, 2) + (gen.tipo === "pav" ? " por m² de via" : " por m²") + ' · BDI ' + fmt(+gen.bdi || 0, 2) + '% · prazo sugerido ' + genRes.prazo + ' meses</span>'; }
+async function genClick(e){
+  const t = e.target;
+  if (t.id === "gen-ov" || t.closest("#gen-x")) { genClose(); return; }
+  if (t.closest("#gen-go")){ if (gen.tipo === "sobrado") gen.n = Math.max(2, Math.min(6, Math.round(gen.n))); if (gen.tipo === "comercial") gen.n = Math.max(1, Math.min(6, Math.round(gen.n))); genSave(); $("gen-body").innerHTML = '<p class="note">Calculando...</p>'; await genPreview(); return; }
+  if (t.closest("#gen-back")){ genRenderForm(); return; }
+  if (t.closest("#gen-make")){
+    const itens = genRes.itens.filter((x, i) => genSel[i] && x.qty > 0).map(x => ({ base:"sinapi", cod:x.cod, desc:x.desc, un:x.un, qty:x.qty, med:x.med, et:x.et }));
+    if (!itens.length){ alert("Marque pelo menos um serviço."); return; }
+    const lev = gen.fonte === "lev" && window.qkLevAPI ? window.qkLevAPI.lista().filter(r => !r.ex).map(r => r.id) : [];
+    const desc = GEN_TIPOS[gen.tipo] + (gen.tipo === "pav" ? "" : ", padrão " + GEN_PAD[gen.padrao].toLowerCase());
+    cotNova({ cliente:gen.cliente || "Cliente", obra:gen.obra || desc, bdi:+gen.bdi || 0, prazo:genRes.prazo, prazoUn:"mes", det:true, itens, lev,
+      obs:"Orçamento gerado automaticamente pelo Quantifik (" + desc + "; medidas: " + genRes.origem + "). Quantidades estimadas por índices médios de obra: confira com os projetos executivos." + (genRes.notas.length ? " Observações: " + genRes.notas.join(" ") : "") });
+    cotSave(); genClose(); if (window.qkTab) window.qkTab("cot"); await cotRender();
+    cotMsg("Orçamento gerado com " + itens.length + " serviços. Confira as quantidades e o cronograma abaixo.");
+    return;
+  }
+}
+$("gen-open").onclick = genOpen;
+window.qkGerar = { calc:genCalc, open:genOpen, get:() => gen, set:o => { Object.assign(gen, o); genSave(); }, itens:() => { const T = genTotal(); return genRes.itens.filter((x, i) => genSel[i]).map((x, i) => ({ cod:x.cod, et:x.et, qty:x.qty, un:x.un, d:x.desc.slice(0, 60), v:T.res[i].venda })); } };
+
 /* exemplo completo direto em Cotações */
 function exRender(){
   const tem = cot.list.some(c => c.ex) || (window.qkLevAPI && window.qkLevAPI.lista().some(r => r.ex));
@@ -2976,7 +3502,15 @@ window.qkLevAPI={
     lim.forEach(r=>{const ex=rooms.find(x=>x.id===r.id);if(ex&&JSON.stringify(limparRoom(ex))===JSON.stringify(r)){map[r.id]=ex.id;r._dup=true}else{const nid=!r.id||ex?newRoom('x').id+Math.random().toString(36).slice(2,4):r.id;map[r.id]=nid;r.id=nid}});
     lim.forEach(r=>{if(r._dup)return;r.ab.forEach(a=>{if(a.liga){if(map[a.liga.r])a.liga.r=map[a.liga.r];else delete a.liga}if(!a.liga)delete a.liga});rooms.push(r)});
     migrar();save();render();sync();return map},
-  vinculo:()=>bind?bind.ids.slice():[]};
+  vinculo:()=>bind?bind.ids.slice():[],
+  resumo:()=>{let ms=measured();const reais=ms.filter(r=>!r.ex);if(reais.length)ms=reais;if(!ms.length)return null;
+    if(ms.some(r=>!r.place))autoEncaixar();ms=ms.filter(r=>r.place);if(!ms.length)return null;
+    const qs=ms.map(Q),Gs=ms.map(r=>geomX(r,r.place)),util=qs.reduce((s,x)=>s+x.piso,0),constr=Math.max(util,areaUniao(Gs.map(G=>G.O)));
+    const esp=ms.reduce((s,r)=>s+r.esp,0)/ms.length,bb=caixa(ms),Pext=bb?2*((bb.Mx-bb.mx)+(bb.My-bb.my)):4*Math.sqrt(constr);
+    const vistos=new Set();let portas=0,janM2=0;ms.forEach(r=>r.ab.forEach(o=>{if(vistos.has(o.id))return;vistos.add(o.id);if(o.liga)vistos.add(o.liga.o);if(o.tipo==='porta')portas++;else janM2+=o.larg*o.alt}));
+    const nn=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(),g={ban:{n:0,piso:0,perim:0},coz:{n:0,piso:0,perim:0},serv:{n:0,piso:0,perim:0}};let qto=0;
+    ms.forEach((r,i)=>{const t=nn(r.nome),k=/BANH|\bWC\b|LAVABO|SANIT/.test(t)?'ban':/COZ|COPA/.test(t)?'coz':/SERVI|LAVAND/.test(t)?'serv':null;if(/QUARTO|DORM|SUITE/.test(t))qto++;if(k){g[k].n++;g[k].piso+=qs[i].piso;g[k].perim+=qs[i].perim}});
+    return{n:ms.length,util,constr,esp,L:Math.max(0,(constr-util)/(esp||0.15)),Pext,portas,janM2,parLiq:qs.reduce((s,x)=>s+x.parLiq,0),pe:ms.reduce((s,r)=>s+r.pe,0)/ms.length,qto,...g}}};
 
 window.qkImovel={autoEncaixar,alinhar,ligar,quantImovel,areaUniao,rooms:()=>rooms};
 
