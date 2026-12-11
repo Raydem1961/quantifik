@@ -455,6 +455,7 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
         <a class="btn pri sm" id="btn-import" href="https://www.caixa.gov.br/sinapi" target="_blank" rel="noopener noreferrer">1. Importar base oficial</a>
         <label class="btn sm" for="file" id="lb-file">2. Selecionar arquivo baixado</label>
         <button type="button" class="btn sm" id="btn-clear" hidden>Remover importação</button>
+        <button type="button" class="btn sm" id="btn-ovr" hidden>Voltar à base que veio no app</button>
         <input type="file" id="file" class="vh" accept=".xlsx,.xls,.csv,.xlsm,.zip,application/zip,application/x-zip-compressed,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
       </div>
       
@@ -704,7 +705,7 @@ async function dbDel(k){
 }
 
 /* ---------- dados embutidos (carregados pelo Claude a partir de arquivos enviados no chat) ---------- */
-const EMB = (function(){
+let EMB = (function(){
   try{ const v = JSON.parse(document.getElementById("embedded-data").textContent); return v && typeof v === "object" ? v : null; }
   catch(e){ return null; }
 })();
@@ -859,6 +860,7 @@ function renderStatus(){
     info.textContent = d.comps.length.toLocaleString("pt-BR") + " serviços · " + (d.meta && d.meta.nome ? d.meta.nome : "");
   }
   $("btn-clear").hidden = d.sample || !!(d.meta && d.meta.embedded);
+  const bo = $("btn-ovr"); if (bo) bo.hidden = !(state.base === "sinapi" && EMB && EMB._ov);
 }
 function renderActivities(){
   const d = state.data[state.base];
@@ -1014,11 +1016,12 @@ const LABOR_MATCH = [
   ["qualificado", /PEDREIRO|CARPINTEIRO|ARMADOR|ELETRICISTA|ENCANADOR|BOMBEIRO|PINTOR|SOLDADOR|AZULEJISTA|LADRILHISTA|GESSEIRO|MARCENEIRO|SERRALHEIRO|IMPERMEABILIZADOR|ASSENTADOR|TELHADISTA|ESTUCADOR|CALCETEIRO|FERREIRO|OFICIAL|ARTIFICE/]
 ];
 /* encargos horistas do SINAPI-BA: lidos da própria base embutida (atualizada todo mês pelo robô); valores abaixo só como reserva */
-const ENC_SINAPI = (function(){
+function calcEnc(){
   const e = EMB && EMB.precos && EMB.precos.enc;
   const h = k => (e && e[k] && e[k].horista > 0) ? e[k].horista : null;
   return { sd: h("sd") || 117.73, cd: h("cd") || 101.7 };
-})();
+}
+let ENC_SINAPI = calcEnc();
 const settings = (function(){
   const s = lsGet("qt_cfg") || {};
   const pisos = {};
@@ -1894,11 +1897,199 @@ function wbFromBuf(name, buf){
 function fileErrText(err){
   const m = err && err.message;
   if (m === "emptyzip") return "O .zip não tem planilha (.xlsx ou .csv). Baixe o relatório em formato de planilha.";
+  if (m === "refwrong") return "Este é o relatório de Famílias, Manutenções ou Mão de Obra. Selecione o arquivo Referência (SINAPI_Referência_AAAA_MM.xlsx).";
   if (m === "nozip") return "Não foi possível abrir o .zip. Extraia o arquivo e selecione o .xlsx.";
   return "Não foi possível ler o arquivo. Use .zip, .xlsx ou .csv.";
 }
+/* ---------- leitura direta da planilha SINAPI_Referência_AAAA_MM.xlsx (mesma lógica do robô build_quantifik.py) ---------- */
+const RF_ABAS = ["Analítico", "ISD", "ICD", "CSD", "CCD"];
+const RF_UFS = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
+const rfTxt = v => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+const rfCod = v => { const s = rfTxt(v); return /^\d+\.0$/.test(s) ? s.slice(0, -2) : s; };
+function rfNum(v){
+  if (typeof v === "number") return v;
+  let s = rfTxt(v).replace("R$", "").replace(/ /g, "");
+  if (!s || s === "-" || s === "–") return 0;
+  if (s.indexOf(",") > -1) s = s.replace(/\./g, "").replace(",", ".");
+  const x = Number(s); return isFinite(x) ? x : 0;
+}
+const rfNorm = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const rfR2 = x => Number(x.toFixed(2));
+function rfRows(ws){
+  const rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:null, raw:true, blankrows:true });
+  const r0 = ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]).s.r : 0;
+  for (let i = 0; i < r0; i++) rows.unshift([]);
+  return rows;
+}
+function rfHeader(rows){
+  for (let i = 0; i < Math.min(rows.length, 40); i++){
+    const t = (rows[i] || []).map(rfNorm);
+    if (t.some(x => x.startsWith("codigo")) && t.some(x => x.startsWith("descricao"))) return i;
+  }
+  throw new Error("ref:cabeçalho não encontrado");
+}
+function rfUfCols(row){ const o = {}; (row || []).forEach((x, j) => { const u = rfTxt(x).toUpperCase(); if (RF_UFS.indexOf(u) > -1) o[u] = j; }); return o; }
+function rfIsReferencia(names){ return RF_ABAS.every(s => names.indexOf(s) > -1); }
+function rfParse(wb, UF){
+  UF = UF || "BA";
+  const R = {}; RF_ABAS.forEach(s => { R[s] = rfRows(wb.Sheets[s]); });
+  let ref = "";
+  for (const r of R.ISD.slice(0, 8)){
+    if (r && rfNorm(r[0]).startsWith("mes de referencia")){
+      let v = r[1];
+      if (typeof v === "number"){ const d = XLSX.SSF.parse_date_code(v); v = d ? String(d.m).padStart(2, "0") + "/" + d.y : ""; }
+      const m = /(0[1-9]|1[0-2])\s*\/\s*(20\d{2})/.exec(rfTxt(v)); ref = m ? m[2] + "-" + m[1] : "";
+    }
+  }
+  if (!ref) throw new Error("ref:mês de referência não encontrado");
+  const enc = {};
+  [["ISD","sd"],["ICD","cd"]].forEach(([aba, reg]) => {
+    const rows = R[aba], ufrow = rows.slice(0, 9).find(r => Object.keys(rfUfCols(r)).length >= 20);
+    if (!ufrow) throw new Error("ref:linha de UFs não encontrada em " + aba);
+    const j = rfUfCols(ufrow)[UF];
+    rows.slice(0, 9).forEach(r => (r || []).forEach((x, k) => {
+      const t = rfTxt(x).toLowerCase();
+      if ((t === "horista" || t === "mensalista") && k < j && r.length > j){ const v = rfNum(r[j]); if (v > 0){ (enc[reg] = enc[reg] || {})[t] = rfR2(v * 100); } }
+    }));
+    if (!(enc[reg] && enc[reg].horista)) throw new Error("ref:encargos horistas não encontrados em " + aba);
+  });
+  const classe = {}, preco = { sd:{}, cd:{} };
+  [["ISD","sd"],["ICD","cd"]].forEach(([aba, reg]) => {
+    const rows = R[aba], h = rfHeader(rows), ufs = rfUfCols(rows[h]);
+    if (!(UF in ufs)) throw new Error("ref:coluna " + UF + " não encontrada em " + aba);
+    const j = ufs[UF];
+    for (let i = h + 1; i < rows.length; i++){
+      const r = rows[i]; if (!r || r[1] == null) continue;
+      const c = rfCod(r[1]);
+      if (reg === "sd") classe[c] = rfTxt(r[0]);
+      const p = rfNum(r[j]); if (p > 0 && p < 1e9) preco[reg][c] = rfR2(p);
+    }
+  });
+  const cab = new Map(), itens = new Map(), ordem = [];
+  const A = R["Analítico"];
+  for (let i = 10; i < A.length; i++){
+    const r = A[i]; if (!r || r[1] == null) continue;
+    const cod = rfCod(r[1]);
+    if (r[2] == null && r[3] == null){ if (!cab.has(cod)){ cab.set(cod, [rfTxt(r[0]), rfTxt(r[4]), rfTxt(r[5])]); ordem.push(cod); } continue; }
+    const tipo = rfTxt(r[2]).toUpperCase();
+    if ((tipo !== "COMPOSICAO" && tipo !== "INSUMO") || r[3] == null) continue;
+    const coef = rfNum(r[6]);
+    if (coef > 0 && cab.has(cod)){ if (!itens.has(cod)) itens.set(cod, []); itens.get(cod).push([tipo === "COMPOSICAO" ? "C" : "I", rfCod(r[3]), rfTxt(r[4]), rfTxt(r[5]), coef]); }
+  }
+  const chave = new Map(); cab.forEach((v, k) => chave.set(v.join("\u0001"), k));
+  const custo = new Map();
+  [["CSD","sd"],["CCD","cd"]].forEach(([aba, reg]) => {
+    const rows = R[aba], h = rfHeader(rows), j = rfUfCols(rows[h - 1])[UF];
+    if (j == null) throw new Error("ref:coluna " + UF + " não encontrada em " + aba);
+    const hd = rows[h].map(rfNorm), di = hd.findIndex(x => x.startsWith("descricao")), ui = hd.findIndex(x => x.startsWith("unidade"));
+    for (let i = h + 1; i < rows.length; i++){
+      const r = rows[i]; if (!r || r[di] == null) continue;
+      const cod = chave.get([rfTxt(r[0]), rfTxt(r[di]), rfTxt(r[ui])].join("\u0001"));
+      if (cod){ const p = rfNum(r[j]); custo.set(cod + "|" + reg, p > 0 && p < 1e9 ? rfR2(p) : 0); }
+    }
+  });
+  /* montagem no mesmo formato da base embutida */
+  const CLASSE_T = { "MATERIAL":"mat", "ESPECIAIS":"mat", "EQUIPAMENTO (AQUISIÇÃO)":"eqp", "EQUIPAMENTO (LOCAÇÃO)":"eqp", "MAO DE OBRA":"mo", "ENCARGOS COMPLEMENTARES":"mo", "SERVIÇOS":"srv" };
+  const dic = [], idx = new Map(), comps = [];
+  ordem.forEach(cod => {
+    const its = [];
+    (itens.get(cod) || []).forEach(([pref, ic, desc, un, coef]) => {
+      const k = pref + ic;
+      if (!idx.has(k)){
+        let t;
+        if (pref === "I") t = CLASSE_T[classe[ic] || ""] || "mat";
+        else { const sub = cab.get(ic); t = sub && sub[0].startsWith("Livro SINAPI") ? "mo" : (un.toUpperCase() === "CHP" || un.toUpperCase() === "CHI") ? "eqp" : "aux"; }
+        idx.set(k, dic.length); dic.push([k, desc, un, t]);
+      }
+      its.push([idx.get(k), coef]);
+    });
+    if (its.length){ const c = cab.get(cod); comps.push([cod, c[1], c[2], c[0], its, custo.get(cod + "|sd") || 0, custo.get(cod + "|cd") || 0]); }
+  });
+  /* preços de insumos implícitos no custo oficial (mesma regra do robô) */
+  const compBy = new Map(comps.map(c => [c[0], c])), rec = {};
+  [["sd",5],["cd",6]].forEach(([reg, sel]) => {
+    const base = Object.assign({}, preco[reg]), got = {};
+    for (let it = 0; it < 3; it++){
+      const est = new Map();
+      comps.forEach(c => {
+        if (c[sel] <= 0) return;
+        const falta = []; let tot = 0;
+        c[4].forEach(([di, coef]) => {
+          const x = dic[di], k = x[0].slice(1);
+          const p = x[0][0] === "I" ? base[k] : (compBy.has(k) ? compBy.get(k)[sel] : undefined);
+          if (p === undefined) falta.push([di, coef]); else tot += coef * p;
+        });
+        if (falta.length === 1 && dic[falta[0][0]][0][0] === "I"){
+          const [di, coef] = falta[0], k = dic[di][0].slice(1);
+          if (!est.has(k)) est.set(k, []); est.get(k).push([(c[sel] - tot) / coef, 0.005 / coef]);
+        }
+      });
+      const novo = {};
+      est.forEach((l, k) => {
+        let best = l[0]; l.forEach(z => { if (z[1] < best[1]) best = z; });
+        const v = best[0], t = best[1];
+        if (v > 0 && l.every(x => Math.abs(x[0] - v) <= x[1] + t + 0.02 * Math.abs(v))) novo[k] = rfR2(v);
+      });
+      if (!Object.keys(novo).length) break;
+      Object.assign(base, novo); Object.assign(got, novo);
+    }
+    rec[reg] = got;
+  });
+  const mes = ref.slice(5), ano = ref.slice(0, 4);
+  return { v:2,
+    bases:{ sinapi:{ meta:{ nome:"SINAPI " + mes + "/" + ano + " · composições analíticas (Bahia)" }, dict:dic, comps } },
+    precos:{ sd:preco.sd, cd:preco.cd, meta:{ nome:"SINAPI " + mes + "/" + ano + " · preços medianos de insumos, Salvador/BA", n:Object.keys(preco.sd).length, rec_n:Object.keys(rec.sd).length }, rec, enc, ref } };
+}
+function rfValidate(D){
+  const n = D.bases.sinapi.comps, e = [];
+  if (n.length < 8000) e.push("poucas composições (" + n.length + ")");
+  if (Object.keys(D.precos.sd).length < 3000 || Object.keys(D.precos.cd).length < 3000) e.push("poucos preços de insumos para Salvador");
+  if (n.filter(c => c[5] > 0).length / Math.max(1, n.length) < 0.5) e.push("poucas composições com custo oficial");
+  ["sd","cd"].forEach(r => { const h = (D.precos.enc[r] || {}).horista || 0; if (h < 80 || h > 150) e.push("encargos horistas fora do esperado (" + r + ": " + h + "%)"); });
+  return e;
+}
+
+const mmaa = r => r ? r.slice(5) + "/" + r.slice(0, 4) : "";
+/* base SINAPI importada no aparelho: vale quando for mais nova que a embutida no app */
+async function applyOverride(){
+  const ov = await dbGet("emb_sinapi");
+  if (!ov || !ov.precos || !ov.bases) return;
+  const cur = (EMB && EMB.precos && EMB.precos.ref) || "";
+  if (ov.precos.ref > cur){
+    EMB = Object.assign({}, EMB || {}, { bases: Object.assign({}, (EMB && EMB.bases) || {}, ov.bases), precos: ov.precos, _ov: true });
+    ENC_SINAPI = calcEnc();
+    if (settings.encAuto) settings.enc = ENC_SINAPI[settings.deson];
+  } else await dbDel("emb_sinapi");
+}
+async function importReferencia(f){
+  const info = $("st-info"), wait = t => { info.textContent = t; return new Promise(r => setTimeout(r, 40)); };
+  await wait("Lendo a planilha Referência do SINAPI... no celular pode levar até 1 minuto. Não feche o app.");
+  let D;
+  try{
+    const wb = XLSX.read(f.buf, { type:"array", sheets:RF_ABAS, dense:true });
+    await wait("Convertendo composições, preços de Salvador e encargos da Bahia...");
+    D = rfParse(wb, "BA");
+  }catch(e){ info.textContent = "Não consegui ler a planilha Referência (" + String((e && e.message) || e).replace(/^ref:/, "") + "). Nada foi alterado."; return; }
+  const err = rfValidate(D);
+  if (err.length){ info.textContent = "A planilha foi lida, mas parece incompleta (" + err.join("; ") + "). Nada foi alterado."; return; }
+  const curRef = (EMB && EMB.precos && EMB.precos.ref) || "";
+  if (D.precos.ref <= curRef){ info.textContent = "Esta planilha é de " + mmaa(D.precos.ref) + ". O app já está com a referência " + mmaa(curRef) + ", igual ou mais nova. Nada foi alterado."; return; }
+  D.bases.sinapi.meta.nome += " (importada neste aparelho)";
+  const hadP = !!(await dbGet("precos"));
+  if (!(await dbPut("emb_sinapi", D))){ info.textContent = "Não foi possível guardar a base neste aparelho (memória do navegador cheia). Nada foi alterado."; return; }
+  await dbDel("sinapi"); await dbDel("precos");
+  info.textContent = "Base SINAPI-BA " + mmaa(D.precos.ref) + " importada: " + D.bases.sinapi.comps.length.toLocaleString("pt-BR") + " composições, " + Object.keys(D.precos.sd).length.toLocaleString("pt-BR") + " preços de Salvador e encargos de " + String(D.precos.enc.sd.horista).replace(".", ",") + "% (sem desoneração)." + (hadP ? " A tabela de insumos importada antes foi substituída." : "") + " Recarregando...";
+  setTimeout(() => location.reload(), 1800);
+}
 async function readFile(file){
-  const f = await bufFromFile(file, [/ANALIT/, /COMPOSIC/]);
+  if (state.base === "sinapi" && /FAMILIA|MANUTEN|MAO.?DE.?OBRA/.test(norm(file.name))) throw new Error("refwrong");
+  const f = await bufFromFile(file, state.base === "sinapi" ? [/REFERENCIA/, /ANALIT/, /COMPOSIC/] : [/ANALIT/, /COMPOSIC/]);
+  if (state.base === "sinapi" && !/\.csv$/i.test(f.name)){
+    let names = [];
+    try{ names = XLSX.read(f.buf, { type:"array", bookSheets:true }).SheetNames; }catch(e){}
+    if (rfIsReferencia(names)) return importReferencia(f);
+    if (/FAMILIA|MANUTEN|MAO.?DE.?OBRA/.test(norm(f.name))) throw new Error("refwrong");
+  }
   startMapping(f.name, wbFromBuf(f.name, f.buf));
 }
 function startMapping(name, wb){
@@ -1955,9 +2146,9 @@ const SOURCES = {
     url: "https://www.caixa.gov.br/sinapi",
     shown: "caixa.gov.br/sinapi",
     steps: [
-      'Na página da Caixa, abra <b>Relatórios Mensais</b> e escolha o ano e o mês.',
-      'Baixe o arquivo do estado da <b>Bahia (BA)</b>. Ele costuma vir em .zip. Não precisa extrair: o app abre o .zip.',
-      'Volte aqui e toque em <b>2. Selecionar arquivo baixado</b>. No seletor do celular, abra o menu (☰ ou "Procurar") e toque em <b>Downloads</b>. Escolha o .zip ou o .xlsx.'
+      'Na página da Caixa, abra <b>Relatórios Mensais</b> e baixe o mês em <b>formato XLSX</b> (Excel).',
+      'Dos arquivos (Famílias, Manutenções, Mão de Obra e Referência), só o <b>Referência</b> é necessário: <b>SINAPI_Referência_AAAA_MM.xlsx</b>. Se vier tudo num .zip, pode escolher o .zip: o app acha a Referência dentro dele.',
+      'Volte aqui e toque em <b>2. Selecionar arquivo baixado</b>. No seletor do celular, abra o menu (☰ ou "Procurar"), toque em <b>Downloads</b> e escolha o arquivo. O app lê as composições, os preços de Salvador e os encargos da Bahia sozinho, sem confirmar colunas.'
     ]
   },
   orse: {
@@ -1988,6 +2179,7 @@ $("file").onchange = async e => {
   try{ await readFile(f); }
   catch(err){ pend = null; renderPanel(); $("st-info").textContent = fileErrText(err); }
 };
+$("btn-ovr").onclick = async () => { await dbDel("emb_sinapi"); location.reload(); };
 $("btn-paste").onclick = () => {
   const t = $("paste").value;
   if (!t.trim()){ $("st-info").textContent = "Cole o conteúdo da planilha na caixa de texto."; return; }
@@ -2056,6 +2248,7 @@ $("pp").addEventListener("change", e => {
 });
 
 (async function init(){
+  await applyOverride();
   const rs = $("ref-sinapi"); if (rs) rs.textContent = "SINAPI-BA " + refTxt().replace("referência ", "");
   $("bdi").value = String(settings.bdi).replace(".", ",");
   updateGuide();
