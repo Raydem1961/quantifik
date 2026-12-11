@@ -1,5 +1,5 @@
 /* Quantifik v1.2: funciona offline depois da primeira abertura */
-const CACHE = "quantifik-2026-10-b8";
+const CACHE = "quantifik-2026-10-b9";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./xlsx.full.min.js", "./jszip.min.js", "./jspdf.umd.min.js", "./jspdf.plugin.autotable.min.js",
   "./bases/orse.json", "./bases/sicro.json",
   "./icon-192.png", "./icon-512.png", "./maskable-512.png", "./apple-touch-icon.png", "./favicon-48.png"];
