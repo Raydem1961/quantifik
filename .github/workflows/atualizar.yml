@@ -1,4 +1,4 @@
-name: Atualizar SINAPI e publicar o QUANTIFIK
+name: Atualizar bases e publicar o Quantifik
 
 on:
   push:
@@ -33,18 +33,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install openpyxl requests
+      - name: Atualizar ORSE-SE e SICRO-BA (bases do obratop-bases)
+        run: python build_bases.py || echo "ORSE/SICRO sem novidade"
       - name: Baixar o SINAPI da Caixa e reconstruir a base
         run: |
           if [ "${{ inputs.forcar }}" = "true" ]; then python build_quantifik.py --force; else python build_quantifik.py; fi
       - name: Gravar se algo mudou
         run: |
-          git config user.name "QUANTIFIK Bot"
+          git config user.name "Quantifik Bot"
           git config user.email "actions@users.noreply.github.com"
-          git add index.html sw.js status.json
+          git add index.html sw.js status.json bases
           if git diff --cached --quiet; then
             echo "Sem alterações."
           else
-            git commit -m "Atualiza base SINAPI-BA ($(date -u +%F))"
+            git commit -m "Atualiza bases SINAPI-BA, ORSE-SE e SICRO-BA ($(date -u +%F))"
             git push
           fi
       - name: Avisar se falhou
@@ -72,6 +74,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html sw.js manifest.webmanifest xlsx.full.min.js jszip.min.js jspdf.umd.min.js jspdf.plugin.autotable.min.js *.png _site/
+          cp -r bases _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

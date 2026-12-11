@@ -1,6 +1,9 @@
-# QUANTIFIK
+# Quantifik
 
-Quantitativos e preços de obra (SINAPI-BA, ORSE-SE, Sinduscon-BA e BDI), instalável no celular pelo Chrome.
+Quantitativos e preços de obra (SINAPI-BA, ORSE-SE, SICRO-BA do DNIT, Sinduscon-BA e BDI), instalável no celular pelo Chrome.
+
+## ORSE-SE e SICRO-BA
+O robô (`build_bases.py`) lê todo dia as bases oficiais já tratadas no repositório `obratop-bases` (as mesmas do ObraTop) e grava `bases/orse.json` e `bases/sicro.json`. Só grava se a soma dos insumos conferir com o custo publicado.
 
 ## Atualização automática
 Todo dia o GitHub Actions confere se a Caixa publicou um mês novo do SINAPI. Se publicou, o robô (`build_quantifik.py`):

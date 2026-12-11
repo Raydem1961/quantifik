@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>QUANTIFIK</title>
+<title>Quantifik</title>
 <meta name="theme-color" content="#0067c0">
-<meta name="description" content="Quantitativos e preços de obra: SINAPI-BA, ORSE-SE, Sinduscon-BA e BDI">
+<meta name="description" content="Quantitativos e preços de obra: SINAPI-BA, ORSE-SE, SICRO-BA (DNIT), Sinduscon-BA e BDI">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="QUANTIFIK">
+<meta name="apple-mobile-web-app-title" content="Quantifik">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -69,7 +69,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:70vh;z-index:
 .tb-r{display:flex;align-items:center;gap:6px;flex:none}
 .tb-l{display:flex;align-items:center;gap:10px;min-width:0}
 .tb-l svg{flex:none}
-.tb-t{font-weight:700;letter-spacing:.09em;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-t{font-weight:700;letter-spacing:.01em;font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-s{font-size:12px;color:var(--muted);line-height:1.1;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* estrutura */
@@ -384,6 +384,11 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
 .lv-on b{font-weight:600}
 :root[data-lev-bound="1"] #sec-med .dims{opacity:.45}
 #sec-lev{grid-column:1/-1}
+#qk-exit{position:fixed;inset:0;z-index:9000;background:var(--bg);display:grid;place-items:center;padding:24px}
+#qk-exit[hidden]{display:none}
+#qk-exit .box{max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:var(--shadow)}
+#qk-exit h2{font-size:24px}
+#qk-exit p{font-size:15px;line-height:1.5}
 /* tela da câmera */
 #lv-ar{position:fixed;inset:0;z-index:9999;background:transparent;color:#fff;display:none;font-family:system-ui,sans-serif}
 #lv-ar.on{display:block}
@@ -397,8 +402,9 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
 </head>
 <body>
 <header class="titlebar">
-  <div class="tb-l"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><defs><linearGradient id="qkt" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0A5CBD"/><stop offset="1" stop-color="#2AA6FF"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#qkt)"/><circle cx="29" cy="29" r="18.5" fill="none" stroke="#fff" stroke-width="5"/><rect x="19.5" y="28" width="5" height="8" rx="1.5" fill="#fff"/><rect x="26" y="22.5" width="5" height="13.5" rx="1.5" fill="#fff"/><rect x="32.5" y="17" width="5" height="19" rx="1.5" fill="#fff"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="url(#qkt)" stroke-width="11.5" stroke-linecap="round"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/></svg><div style="min-width:0"><div class="tb-t">QUANTIFIK</div><div class="tb-s">Quantitativos e preços de obra</div></div></div>
+  <div class="tb-l"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><defs><linearGradient id="qkt" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0A5CBD"/><stop offset="1" stop-color="#2AA6FF"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#qkt)"/><circle cx="29" cy="29" r="18.5" fill="none" stroke="#fff" stroke-width="5"/><rect x="19.5" y="28" width="5" height="8" rx="1.5" fill="#fff"/><rect x="26" y="22.5" width="5" height="13.5" rx="1.5" fill="#fff"/><rect x="32.5" y="17" width="5" height="19" rx="1.5" fill="#fff"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="url(#qkt)" stroke-width="11.5" stroke-linecap="round"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/></svg><div style="min-width:0"><div class="tb-t">Quantifik</div><div class="tb-s">Quantitativos e preços de obra</div></div></div>
   <div class="tb-r"><button type="button" class="btn sm pri side-toggle" id="btn-side" data-open-side aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Consultar</button>
+  <button type="button" class="btn icon" id="btn-exit" aria-label="Sair do aplicativo" title="Sair do aplicativo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg></button>
   <button type="button" class="btn icon" id="btn-theme" aria-label="Alternar entre tema claro e escuro" title="Alternar tema"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></div>
 </header>
 <div class="wrap">
@@ -413,9 +419,10 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
       <button type="button" data-t="bases" aria-pressed="false">Bases</button>
       <button type="button" data-t="ajuda" aria-pressed="false">Ajuda</button>
     </div>
-    <div class="seg" role="group" aria-label="Base de referência">
+    <div class="seg c3" role="group" aria-label="Base de referência">
       <button type="button" id="b-sinapi" aria-pressed="true">SINAPI-BA</button>
       <button type="button" id="b-orse" aria-pressed="false">ORSE-SE</button>
+      <button type="button" id="b-sicro" aria-pressed="false">SICRO-BA</button>
     </div>
     <div class="side-base" id="side-base"></div>
     <div class="seg c3 side-mode-seg" role="group" aria-label="Navegar pelos serviços">
@@ -445,7 +452,7 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
     <div class="grid">
     <section class="card" id="sec-bases" data-tab="bases" aria-labelledby="h-bases">
       <h2 id="h-bases">Bases de dados</h2>
-      <p class="note" style="margin-top:0">A base ativa é a escolhida na barra lateral (SINAPI-BA ou ORSE-SE). Aqui você importa ou atualiza os arquivos oficiais.</p>
+      <p class="note" style="margin-top:0">A base ativa é a escolhida na barra lateral (SINAPI-BA, ORSE-SE ou SICRO-BA). Aqui você importa ou atualiza os arquivos oficiais.</p>
       <div class="status">
         <span id="st-badge" class="badge"></span>
         <span id="st-info"></span>
@@ -545,7 +552,7 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
 
     <section class="card" id="sec-ajuda" data-tab="ajuda" aria-labelledby="h-ajuda">
       <h2 id="h-ajuda">Ajuda</h2>
-      <div class="about"><svg viewBox="0 0 336 80" role="img" aria-label="QUANTIFIK"><g transform="translate(8 8)"><defs><linearGradient id="qka" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0A5CBD"/><stop offset="1" stop-color="#2AA6FF"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#qka)"/><circle cx="29" cy="29" r="18.5" fill="none" stroke="#fff" stroke-width="5"/><rect x="19.5" y="28" width="5" height="8" rx="1.5" fill="#fff"/><rect x="26" y="22.5" width="5" height="13.5" rx="1.5" fill="#fff"/><rect x="32.5" y="17" width="5" height="19" rx="1.5" fill="#fff"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="url(#qka)" stroke-width="11.5" stroke-linecap="round"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/></g><path d="M113.43359375 40.61328125Q113.43359375 46.12109375 110.728515625 49.783203125Q108.0234375 53.4453125 103.19921875 54.421875Q103.86328125 56.35546875 105.064453125 57.21484375Q106.265625 58.07421875 108.43359375 58.07421875Q109.5859375 58.07421875 110.7578125 57.87890625L110.71875 61.82421875Q108.2578125 62.37109375 105.9921875 62.37109375Q102.80859375 62.37109375 100.71875 60.59375Q98.62890625 58.81640625 97.359375 54.6953125Q91.79296875 54.16796875 88.716796875 50.447265625Q85.640625 46.7265625 85.640625 40.61328125Q85.640625 33.9921875 89.3125 30.28125Q92.984375 26.5703125 99.52734375 26.5703125Q106.0703125 26.5703125 109.751953125 30.3203125Q113.43359375 34.0703125 113.43359375 40.61328125ZM107.5546875 40.61328125Q107.5546875 36.16015625 105.4453125 33.630859375Q103.3359375 31.1015625 99.52734375 31.1015625Q95.66015625 31.1015625 93.55078125 33.611328125Q91.44140625 36.12109375 91.44140625 40.61328125Q91.44140625 45.14453125 93.58984375 47.76171875Q95.73828125 50.37890625 99.48828125 50.37890625Q103.35546875 50.37890625 105.455078125 47.83984375Q107.5546875 45.30078125 107.5546875 40.61328125Z M132.034375 54.890625Q126.35078125 54.890625 123.333203125 52.1171875Q120.315625 49.34375 120.315625 44.1875V26.98046875H126.07734375V43.73828125Q126.07734375 47.0 127.63007812500001 48.689453125Q129.1828125 50.37890625 132.190625 50.37890625Q135.2765625 50.37890625 136.93671875 48.611328125Q138.596875 46.84375 138.596875 43.54296875V26.98046875H144.35859375V43.89453125Q144.35859375 49.12890625 141.126171875 52.009765625Q137.89375 54.890625 132.034375 54.890625Z M171.72890625 54.5 169.2875 47.46875H158.79921875L156.3578125 54.5H150.59609375L160.63515625 26.98046875H167.43203125L177.43203125 54.5ZM164.03359375 31.21875 163.91640625 31.6484375Q163.72109375 32.3515625 163.44765625 33.25Q163.17421875 34.1484375 160.08828125 43.1328125H167.9984375L165.28359375 35.22265625L164.44375 32.56640625Z M200.7203125 54.5 188.728125 33.30859375Q189.0796875 36.39453125 189.0796875 38.26953125V54.5H183.9625V26.98046875H190.54453125L202.7125 48.34765625Q202.3609375 45.3984375 202.3609375 42.9765625V26.98046875H207.478125V54.5Z M228.07109375000002 31.43359375V54.5H222.30937500000002V31.43359375H213.42265625000002V26.98046875H236.97734375000002V31.43359375Z M242.88281250000003 54.5V26.98046875H248.64453125000003V54.5Z M262.55781250000007 31.43359375V39.94921875H276.63984375000007V44.40234375H262.55781250000007V54.5H256.79609375000007V26.98046875H277.08906250000007V31.43359375Z M284.0296875 54.5V26.98046875H289.79140625V54.5Z M316.98593750000003 54.5 307.10312500000003 41.86328125 303.70468750000003 44.4609375V54.5H297.94296875000003V26.98046875H303.70468750000003V39.4609375L316.10703125000003 26.98046875H322.82578125000003L311.06796875000003 38.62109375L323.78281250000003 54.5Z" fill="currentColor"/></svg><p>Quantitativos de materiais e mão de obra com preços do SINAPI-BA, pisos do Sinduscon-BA e BDI. Bases: <span id="ref-sinapi">SINAPI-BA</span> já carregada e atualizada todo mês de forma automática; ORSE-SE por importação. Versão 1.2.</p></div>
+      <div class="about"><svg viewBox="0 0 336 80" role="img" aria-label="Quantifik"><g transform="translate(8 8)"><defs><linearGradient id="qka" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0A5CBD"/><stop offset="1" stop-color="#2AA6FF"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#qka)"/><circle cx="29" cy="29" r="18.5" fill="none" stroke="#fff" stroke-width="5"/><rect x="19.5" y="28" width="5" height="8" rx="1.5" fill="#fff"/><rect x="26" y="22.5" width="5" height="13.5" rx="1.5" fill="#fff"/><rect x="32.5" y="17" width="5" height="19" rx="1.5" fill="#fff"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="url(#qka)" stroke-width="11.5" stroke-linecap="round"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/></g><text x="86" y="53" font-family="Segoe UI Variable Display,Segoe UI,Inter,system-ui,sans-serif" font-size="40" font-weight="700" fill="currentColor">Quantifik</text></svg><p>Quantitativos de materiais e mão de obra com preços do SINAPI-BA, ORSE-SE e SICRO-BA (DNIT), pisos do Sinduscon-BA e BDI. Bases: <span id="ref-sinapi">SINAPI-BA</span>, ORSE-SE e SICRO-BA já carregadas e atualizadas de forma automática. Versão 1.3.</p></div>
       <p class="note" style="font-size:14px;margin-top:0"><b>Como usar:</b> na barra lateral escolha a <b>Atividade</b>, depois o <b>Grupo</b> e por fim o <b>Serviço</b>. As <b>Medidas</b>, os <b>Preços</b> e as <b>Bases</b> ficam na mesma barra.</p>
       <details style="margin-top:0">
         <summary>Levantamento de ambientes (câmera ou trena)</summary>
@@ -579,10 +586,18 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
     <button type="button" class="rbtn" data-act="cot" aria-label="Cotações por cliente" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>Cotações</span></button>
     <button type="button" class="rbtn" data-act="bases" aria-label="Importar ou atualizar bases" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Bases</span></button>
     <button type="button" class="rbtn" data-act="ajuda" aria-label="Ajuda" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1 1-1.1 1.7M12 16.8h.01"/></svg><span>Ajuda</span></button>
+    <div class="sep"></div>
+    <button type="button" class="rbtn" data-act="sair" aria-label="Sair do aplicativo"><svg viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/></svg><span>Sair</span></button>
   </nav>
   <div class="scrim" id="scrim"></div>
 </div>
 
+<div id="qk-exit" role="dialog" aria-modal="true" aria-labelledby="qk-exit-h" hidden>
+  <div class="box"><h2 id="qk-exit-h">Até logo!</h2>
+  <p>O celular não deixou o Quantifik se fechar sozinho. Para sair, toque no botão <b>Início</b> (○) ou <b>Voltar</b> (‹) do celular.</p>
+  <p class="note">Suas cotações e levantamentos continuam guardados neste aparelho.</p>
+  <div class="acts"><button type="button" class="btn pri" id="qk-exit-back">Voltar ao Quantifik</button></div></div>
+</div>
 <div id="lv-ar" aria-live="polite">
   <canvas id="lv-arCv"></canvas>
   <div class="top"><b id="lv-arBig">Procurando o piso…</b><span id="lv-arMsg">Mova o celular devagar apontando para o chão.</span></div>
@@ -741,6 +756,7 @@ const CAT_ORDER = [];
 CATS.forEach(c => { if (!CAT_LABEL[c[0]]){ CAT_LABEL[c[0]] = c[1]; CAT_ORDER.push(c[0]); } });
 CAT_LABEL.out = "Outros e parâmetros"; CAT_ORDER.push("out");
 function catOf(c){
+  if (c.ativ){ const k = "x:" + c.ativ; if (!CAT_LABEL[k]){ CAT_LABEL[k] = c.ativ; CAT_ORDER.push(k); } return k; }
   const t = norm(c.grupo ? c.grupo : c.descricao);
   for (const x of CATS) if (x[2].test(t)) return x[0];
   return "out";
@@ -754,7 +770,7 @@ function refTxt(){
 const state = {
   cat: null, sub: null, chipsOpen: false,
   base: "sinapi",
-  data: { sinapi:null, orse:null },   // {comps, byCode, meta, sample}
+  data: { sinapi:null, orse:null, sicro:null },   // {comps, byCode, meta, sample}
   sel: null
 };
 function prepare(comps, meta, sample){
@@ -765,10 +781,10 @@ function prepare(comps, meta, sample){
 function decodeEmbedded(e){
   const D = e.dict || [];
   return e.comps.map(c => {
-    const o = { codigo: c[0], descricao: c[1], unidade: c[2], grupo: c[3], cs: c[5] || 0, cc: c[6] || 0 };
+    const o = { codigo: c[0], descricao: c[1], unidade: c[2], grupo: c[3], cs: c[5] || 0, cc: c[6] || 0, ativ: c[7] || "" };
     const raw = c[4]; let cache = null;
     Object.defineProperty(o, "itens", { enumerable: true, get(){
-      if (!cache) cache = raw.map(it => { const d = D[it[0]]; return { t: d[3], cod: d[0].slice(1), c: d[0][0] === "C" ? 1 : 0, desc: d[1], un: d[2], coef: it[1], preco: 0 }; });
+      if (!cache) cache = raw.map(it => { const d = D[it[0]]; return { t: d[3], cod: d[0].slice(1).replace(/[~#].*$/, ""), c: d[0][0] === "C" ? 1 : 0, desc: d[1], un: d[2], coef: it[1], preco: d[4] || 0, pd: d[5] || 0 }; });
       return cache;
     }});
     return o;
@@ -783,7 +799,27 @@ async function loadBase(b){
     const eb = EMB.bases[b];
     state.data[b] = prepare(eb.dict ? decodeEmbedded(eb) : eb.comps, m, false);
   }
-  else useSample(b);
+  else if (b !== "sinapi" && await loadSiteBase(b)) return;
+  else if (SAMPLE[b]) useSample(b);
+  else state.data[b] = prepare([], { nome:"Base indisponível: abra o app com internet uma vez" }, true);
+}
+/* ORSE-SE e SICRO-BA: arquivos bases/orse.json e bases/sicro.json, atualizados pelo robô a partir das bases oficiais */
+async function loadSiteBase(b){
+  try{
+    const r = await fetch("bases/" + b + ".json");
+    if (!r.ok) return false;
+    const eb = await r.json();
+    if (!eb || !eb.comps || !eb.comps.length) return false;
+    (eb.meta && eb.meta.ativs || []).forEach(a => { const k = "x:" + a; if (!CAT_LABEL[k]){ CAT_LABEL[k] = a; CAT_ORDER.push(k); } });
+    state.data[b] = prepare(decodeEmbedded(eb), Object.assign({}, eb.meta || {}, { embedded:true }), false);
+    return true;
+  }catch(e){ return false; }
+}
+const BASE_LBL = { sinapi:"SINAPI-BA", orse:"ORSE-SE", sicro:"SICRO-BA" };
+function baseRefTxt(b){
+  if (b === "sinapi") return "SINAPI-BA, " + refTxt().replace("referência ", "ref. ") + " (" + (settings.deson === "cd" ? "com" : "sem") + " desoneração)";
+  const m = state.data[b] && state.data[b].meta, r = m && m.ref ? " ref. " + m.ref.slice(5) + "/" + m.ref.slice(0, 4) : "";
+  return BASE_LBL[b] + r + (b === "sicro" ? " (" + (settings.deson === "cd" ? "com" : "sem") + " desoneração)" : "");
 }
 
 /* ---------- classificação de insumos ---------- */
@@ -831,10 +867,10 @@ function flatten(comp, factor, depth, acc, expand, base){
       const sub = state.data[base].byCode.get(String(it.cod));
       if (sub && sub !== comp){ flatten(sub, f, depth+1, acc, expand, base); return; }
     }
-    const k = it.t + "|" + (it.c ? "C" : "I") + "|" + it.cod + "|" + it.desc + "|" + it.un;
+    const k = it.t + "|" + (it.c ? "C" : "I") + "|" + it.cod + "|" + it.desc + "|" + it.un + "|" + (it.preco || 0);
     const cur = acc.get(k);
     if (cur) cur.total += f;
-    else acc.set(k, { t:it.t, c:it.c || 0, cod:it.cod, desc:it.desc, un:it.un, preco:it.preco || 0, total:f, coef:0 });
+    else acc.set(k, { t:it.t, c:it.c || 0, cod:it.cod, desc:it.desc, un:it.un, preco:it.preco || 0, pd:it.pd || 0, total:f, coef:0 });
   });
 }
 
@@ -1080,7 +1116,7 @@ function auxCost(sub, depth){
   auxCache.set(key, { p:0, miss:1 });   /* trava contra referência circular */
   let p = 0, miss = 0;
   sub.itens.forEach(it => {
-    const r = resolvePrice({ t:it.t, c:it.c || 0, cod:it.cod, desc:it.desc, un:it.un, preco:it.preco || 0 }, depth);
+    const r = resolvePrice({ t:it.t, c:it.c || 0, cod:it.cod, desc:it.desc, un:it.un, preco:it.preco || 0, pd:it.pd || 0 }, depth);
     p += r.p * it.coef;
     if (!(r.p > 0) || r.partial) miss++;
   });
@@ -1094,7 +1130,7 @@ function resolvePrice(x, depth){
   if (ov[k] !== undefined) return { p: ov[k], src: "manual" };
   const cod = cleanCod(x.cod);
   const sin = state.base === "sinapi" && !!cod;
-  if (x.t === "mo" && /^(H|HORA|HORAS)$/.test(unitKey(x.un)) && !NO_PISO.test(norm(x.desc))){
+  if (x.t === "mo" && state.base !== "sicro" && /^(H|HORA|HORAS)$/.test(unitKey(x.un)) && !NO_PISO.test(norm(x.desc))){
     const id = pisoId(x.desc);
     if (id){
       const pz = PISOS.find(p => p.id === id);
@@ -1121,7 +1157,14 @@ function resolvePrice(x, depth){
       if (e) return { p: e.p, src: e.rec ? "SINAPI-BA, preço derivado do custo oficial das composições" : "SINAPI-BA, preço mediano (Salvador)" };
     }
   }
-  if (x.preco > 0) return { p: x.preco, src: "base importada" };
+  if (x.preco > 0){
+    const m = state.data[state.base] && state.data[state.base].meta;
+    if (m && m.embedded && state.base !== "sinapi"){
+      const cd = settings.deson === "cd" && x.pd > 0;
+      return { p: cd ? x.pd : x.preco, src: baseRefTxt(state.base) + (x.c ? ", custo da composição " + x.cod : "") };
+    }
+    return { p: x.preco, src: "base importada" };
+  }
   return { p: 0, src: "" };
 }
 function srcText(x){ return fmt(x.total) + " " + unitPretty(x.un) + " · " + (x.src || "sem preço: informe o valor"); }
@@ -1325,7 +1368,7 @@ function cotRenderItens(){
   else box.innerHTML = c.itens.map((it, i) => {
     const r = k.res[i], un = unitPretty(it.un);
     return '<div class="cit" data-i="' + i + '"><b>' + esc(it.cod ? it.cod + " - " : "") + esc(it.desc) + '</b>' +
-      '<small>' + esc(it.base === "sinapi" ? "SINAPI-BA" : "ORSE-SE") + ' · ' + esc(it.med) + '</small>' +
+      '<small>' + esc(BASE_LBL[it.base] || it.base) + ' · ' + esc(it.med) + '</small>' +
       (r.falta ? '<small style="color:#b3261e">Serviço não encontrado na base carregada.</small>' : (r.miss ? '<small style="color:#b3261e">' + missText(r.miss) + '</small>' : '')) +
       '<div class="cr"><div class="cq"><div><label>Quantidade (' + esc(un) + ')</label><input type="text" inputmode="decimal" class="cq-in" data-i="' + i + '" value="' + esc(String(it.qty).replace(".", ",")) + '"></div>' +
       '<button type="button" class="btn sm cq-del" data-i="' + i + '" aria-label="Remover serviço">Remover</button></div>' +
@@ -1411,7 +1454,7 @@ function bkMsg(t, bad){ const e = $("cot-bk"); if (e){ e.textContent = t || ""; 
 function cotLimpa(o){
   const t = (v, n) => String(v == null ? "" : v).slice(0, n), nn = (v, d) => { const x = Number(v); return isFinite(x) ? x : d; };
   if (!o || typeof o !== "object" || !Array.isArray(o.itens)) return null;
-  const itens = o.itens.filter(i => i && (i.base === "sinapi" || i.base === "orse")).map(i => ({
+  const itens = o.itens.filter(i => i && (i.base === "sinapi" || i.base === "orse" || i.base === "sicro")).map(i => ({
     base:i.base, cod:t(i.cod, 40), desc:t(i.desc, 400), un:t(i.un, 20), qty:Math.max(0, nn(i.qty, 0)), med:t(i.med, 200) }));
   return { id:t(o.id, 40) || cotId(), cliente:t(o.cliente, 120), obra:t(o.obra, 120), resp:t(o.resp, 80),
     data:/^\d{4}-\d{2}-\d{2}$/.test(String(o.data)) ? o.data : cotHoje(), validade:Math.max(0, Math.round(nn(o.validade, 30))),
@@ -1421,7 +1464,7 @@ $("cot-exp").onclick = () => {
   if (!cot.list.length){ bkMsg("Não há cotações para exportar.", true); return; }
   cot.list.forEach(c => cotNum(c));
   const dados = { app:"quantifik-cotacoes", v:1, exportado:new Date().toISOString(), seq:cot.seq || 0, list:cot.list };
-  const file = new File([JSON.stringify(dados)], "Cotacoes_QUANTIFIK_" + cotHoje() + ".json", { type:"application/json" });
+  const file = new File([JSON.stringify(dados)], "Cotacoes_Quantifik_" + cotHoje() + ".json", { type:"application/json" });
   pdfBaixar(file);
   bkMsg(cot.list.length + (cot.list.length > 1 ? " cotações exportadas" : " cotação exportada") + " em " + file.name + " (pasta Downloads).");
 };
@@ -1430,7 +1473,7 @@ $("cot-imp").onchange = async e => {
   if (!f) return;
   try{
     const obj = JSON.parse(await f.text());
-    if (!obj || obj.app !== "quantifik-cotacoes" || !Array.isArray(obj.list)) throw new Error("este arquivo não é uma exportação de cotações do QUANTIFIK");
+    if (!obj || obj.app !== "quantifik-cotacoes" || !Array.isArray(obj.list)) throw new Error("este arquivo não é uma exportação de cotações do Quantifik");
     let add = 0, dup = 0, last = null;
     obj.list.forEach(raw => {
       const c = cotLimpa(raw); if (!c) return;
@@ -1493,7 +1536,7 @@ function cotBuild(c, k){
   const dataLonga = dt.toLocaleDateString("pt-BR", { day:"numeric", month:"long", year:"numeric" });
   const val = new Date(dt.getTime() + (c.validade || 0) * 86400000);
   const bases = Array.from(new Set(c.itens.map(i => i.base)));
-  const baseTxt = bases.map(b => b === "sinapi" ? "SINAPI-BA, " + refTxt().replace("referência ", "ref. ") + " (" + (settings.deson === "cd" ? "com" : "sem") + " desoneração)" : "ORSE-SE").join(" e ");
+  const baseTxt = bases.map(baseRefTxt).join(" e ");
   const money = n => fmt(n, 2);
   const need = (y, h) => { if (y + h > H - 20){ doc.addPage(); return 22; } return y; };
   const section = (t, y) => {
@@ -2103,12 +2146,14 @@ async function setBase(b){
   state.base = b; state.sel = null; state.cat = null; state.sub = null; pend = null; renderPanel(); updateGuide();
   $("b-sinapi").setAttribute("aria-pressed", b === "sinapi");
   $("b-orse").setAttribute("aria-pressed", b === "orse");
+  $("b-sicro").setAttribute("aria-pressed", b === "sicro");
   $("q").value = "";
   if (!state.data[b]) { renderStatus(); renderList(); await loadBase(b); }
   renderStatus(); renderList(); renderBrowse(); renderSel(); renderResult();
 }
 $("b-sinapi").onclick = () => setBase("sinapi");
 $("b-orse").onclick = () => setBase("orse");
+$("b-sicro").onclick = () => setBase("sicro");
 let qTimer = null;
 $("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderList, 260); });
 $("chips").addEventListener("click", e => {
@@ -2159,17 +2204,24 @@ const SOURCES = {
       ["Downloads do ORSE (endereço sem https; pode não abrir no app)", "http://orse.cehop.se.gov.br/downloads.asp"]
     ],
     steps: [
-      'No portal da CEHOP, procure o ORSE e a área de <b>downloads</b>.',
-      'Baixe o sistema ORSE e a base de dados do mês. O ORSE é um programa de computador (Windows): a base abre dentro dele.',
-      'No programa, procure a opção de exportar ou gerar relatório em Excel/CSV. Não consegui confirmar que a sua versão tem essa opção.',
-      'Com a planilha pronta, toque em <b>2. Selecionar arquivo baixado</b> ou anexe o arquivo no chat com o Claude.'
+      'A base <b>ORSE-SE já vem no app</b>, com atividades, grupos e composições analíticas, e é atualizada pelo robô a partir das bases oficiais do ObraTop. Não precisa importar nada.',
+      'Se quiser usar uma tabela sua: no programa do ORSE, exporte as composições em Excel/CSV e toque em <b>2. Selecionar arquivo baixado</b>. A tabela importada passa a valer no lugar da que vem no app (o botão "Remover importação" volta à do app).'
+    ]
+  },
+  sicro: {
+    url: "https://www.gov.br/dnit/pt-br/assuntos/planejamento-e-pesquisa/custos-referenciais/sistemas-de-custos/sicro/relatorios/relatorios-sicro",
+    shown: "gov.br/dnit › SICRO › Relatórios",
+    steps: [
+      'A base <b>SICRO-BA (DNIT) já vem no app</b>, com as composições analíticas da Bahia, sem e com desoneração (o regime segue a opção de Preços > Parâmetros).',
+      'Equipamentos entram em horas produtivas e improdutivas, e a mão de obra com o fator de influência de chuvas (FIC), como no Manual de Custos do DNIT. O momento de transporte não entra: ele depende da distância (DMT) da sua obra.',
+      'A mão de obra do SICRO usa os salários do DNIT, não os pisos do Sinduscon-BA.'
     ]
   }
 };
 function updateGuide(){
   const s = SOURCES[state.base];
   $("btn-import").href = s.url;
-  $("guide").innerHTML = '<b>' + (state.base === "sinapi" ? "SINAPI-BA" : "ORSE-SE") + ':</b> o botão 1 abre a página oficial (<code>' + s.shown + '</code>). Se ele não abrir, copie esse endereço no navegador.<ol>' +
+  $("guide").innerHTML = '<b>' + BASE_LBL[state.base] + ':</b> o botão 1 abre a página oficial (<code>' + s.shown + '</code>). Se ele não abrir, copie esse endereço no navegador.<ol>' +
     s.steps.map(t => '<li>' + t + '</li>').join("") + '</ol>' +
     (s.alts ? '<div style="margin-top:8px">Outros endereços:<br>' + s.alts.map(x => '<a href="' + x[1] + '" target="_blank" rel="noopener noreferrer">' + x[0] + '</a>').join("<br>") + '</div>' : "");
 }
@@ -2374,7 +2426,7 @@ function drawHum(cv,r){const G=geom(r);if(!G)return;const W=1400,H=1000;cv.width
   const c=centroid(r.pts),[cx,cy]=P(c),A=Math.abs(sArea(r.pts));g.font='700 34px "Segoe UI",Arial';const bw=Math.max(g.measureText(r.nome).width,160)+48;
   g.fillStyle='rgba(255,255,255,.88)';g.beginPath();if(g.roundRect)g.roundRect(cx-bw/2,cy-46,bw,92,14);else g.rect(cx-bw/2,cy-46,bw,92);g.fill();g.fillStyle='#111';g.textAlign='center';g.textBaseline='middle';g.fillText(r.nome,cx,cy-14);g.font='500 26px "Segoe UI",Arial';g.fillStyle='#555';g.fillText(fmt(A)+' m²',cx,cy+22);
   g.fillStyle='#111';g.fillRect(60,H-50,k,8);g.fillStyle='#fff';g.fillRect(60+k/2,H-49,k/2-1,6);g.font='500 20px "Segoe UI",Arial';g.fillStyle='#111';g.textAlign='left';g.fillText('0',56,H-66);g.fillText('1 m',60+k-14,H-66);
-  g.textAlign='right';g.fillText('Planta humanizada — '+r.nome+' — QUANTIFIK',W-40,H-46)}
+  g.textAlign='right';g.fillText('Planta humanizada — '+r.nome+' — Quantifik',W-40,H-46)}
 
 function baixar(nome,data,mime){try{const b=data instanceof Blob?data:new Blob([data],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);return true}catch(e){return false}}
 async function copiar(txt,btn){try{await navigator.clipboard.writeText(txt);btn.textContent='Copiado ✓'}catch(e){btn.textContent='Não foi possível copiar'}setTimeout(render,1600)}
@@ -2462,7 +2514,7 @@ function paneMedir(pane,r){pane.innerHTML=`
 let X=null;
 async function startAR(r){const say=h=>{const s=$('lv-arStat');if(s)s.innerHTML=`<div class="warn">${h}</div>`};
   if(!window.isSecureContext)return say('A câmera precisa de endereço seguro (https).');
-  if(!navigator.xr)return say('Este navegador não oferece realidade aumentada. Abra o QUANTIFIK no <b>Chrome do Android</b>.');
+  if(!navigator.xr)return say('Este navegador não oferece realidade aumentada. Abra o Quantifik no <b>Chrome do Android</b>.');
   let ok=false;try{ok=await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}
   if(!ok)return say('Realidade aumentada indisponível neste aparelho. Instale ou atualize o app <b>Google Play Services para RA</b> na Play Store e abra pelo Chrome.');
   const ov=$('lv-ar');let s;
@@ -2638,8 +2690,8 @@ render();sync();
 
   /* trilho lateral */
   function syncRail(){
-    var o = $("b-orse"), s = $("rail-base");
-    if (s && o) s.textContent = o.getAttribute("aria-pressed") === "true" ? "ORSE" : "SINAPI";
+    var o = $("b-orse"), k = $("b-sicro"), s = $("rail-base");
+    if (s && o) s.textContent = o.getAttribute("aria-pressed") === "true" ? "ORSE" : (k && k.getAttribute("aria-pressed") === "true" ? "SICRO" : "SINAPI");
   }
   var rail = $("rail");
   if (rail) rail.addEventListener("click", function(e){
@@ -2648,13 +2700,24 @@ render();sync();
     if (a === "menu"){ side(!isOpen()); }
     else if (a === "ativ" || a === "grp" || a === "serv"){ setSideMode(a); side(true); }
     else if (a === "base"){
-      var t = $("b-orse"), sn = $("b-sinapi");
-      if (t && sn) (t.getAttribute("aria-pressed") === "true" ? sn : t).click();
+      var ord = ["b-sinapi","b-orse","b-sicro"], at = 0;
+      ord.forEach(function(id, i){ var x = $(id); if (x && x.getAttribute("aria-pressed") === "true") at = i; });
+      var nx = $(ord[(at + 1) % ord.length]); if (nx) nx.click();
       side(true);
     }
+    else if (a === "sair"){ sair(); }
     else if (TABS.indexOf(a) > -1){ side(false); showTab(a, true); }
   });
-  ["b-sinapi","b-orse"].forEach(function(id){ var x = $(id); if (x) x.addEventListener("click", function(){ setTimeout(syncRail, 0); }); });
+  /* sair: o navegador só fecha a janela do app se ela foi aberta pelo atalho (sem histórico); senão, orienta */
+  function sair(){
+    side(false);
+    try{ window.close(); }catch(e){}
+    setTimeout(function(){ var o = $("qk-exit"); if (o){ o.hidden = false; var b = $("qk-exit-back"); if (b) b.focus(); } }, 400);
+  }
+  window.qkSair = sair;
+  var bx = $("btn-exit"); if (bx) bx.addEventListener("click", sair);
+  var bb = $("qk-exit-back"); if (bb) bb.addEventListener("click", function(){ $("qk-exit").hidden = true; });
+  ["b-sinapi","b-orse","b-sicro"].forEach(function(id){ var x = $(id); if (x) x.addEventListener("click", function(){ setTimeout(syncRail, 0); }); });
   syncRail(); syncNav();
   /* na primeira abertura da sessão, mostra a barra de consultas */
   var seen = null; try{ seen = sessionStorage.getItem("qk_side_seen"); }catch(e){}
