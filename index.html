@@ -384,6 +384,17 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
 .lv-on b{font-weight:600}
 :root[data-lev-bound="1"] #sec-med .dims{opacity:.45}
 #sec-lev{grid-column:1/-1}
+.crono-wrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:8px}
+.crono{border-collapse:collapse;font-size:12.5px;min-width:100%}
+.crono th,.crono td{padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+.crono th{background:var(--hover);font-weight:600;color:var(--muted);text-align:left}
+.crono .n{text-align:right;font-variant-numeric:tabular-nums}
+.crono .ce{position:sticky;left:0;background:var(--card);min-width:150px;max-width:220px;white-space:normal;z-index:1}
+.crono thead .ce{background:var(--hover)}
+.crono td.on{background:var(--accent-soft);color:var(--ink)}
+.crono tfoot td{font-weight:600;background:var(--hover)}
+.crono .cr-in{width:46px;min-height:32px;padding:2px 6px;text-align:center}
+.cr-it{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
 #lv-imf svg g[data-rid]{cursor:pointer}
 #lv-imf{user-select:none;-webkit-user-select:none}
 #qk-exit{position:fixed;inset:0;z-index:9000;background:var(--bg);display:grid;place-items:center;padding:24px}
@@ -556,7 +567,9 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
 
     <section class="card" id="sec-ajuda" data-tab="ajuda" aria-labelledby="h-ajuda">
       <h2 id="h-ajuda">Ajuda</h2>
-      <div class="about"><svg viewBox="0 0 336 80" role="img" aria-label="Quantifik"><g transform="translate(8 8)"><defs><linearGradient id="qka" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0A5CBD"/><stop offset="1" stop-color="#2AA6FF"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#qka)"/><circle cx="29" cy="29" r="18.5" fill="none" stroke="#fff" stroke-width="5"/><rect x="19.5" y="28" width="5" height="8" rx="1.5" fill="#fff"/><rect x="26" y="22.5" width="5" height="13.5" rx="1.5" fill="#fff"/><rect x="32.5" y="17" width="5" height="19" rx="1.5" fill="#fff"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="url(#qka)" stroke-width="11.5" stroke-linecap="round"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/></g><text x="86" y="53" font-family="Segoe UI Variable Display,Segoe UI,Inter,system-ui,sans-serif" font-size="40" font-weight="700" fill="currentColor">Quantifik</text></svg><p>Quantitativos de materiais e mão de obra com preços do SINAPI-BA, ORSE-SE e SICRO-BA (DNIT), pisos do Sinduscon-BA e BDI. Bases: <span id="ref-sinapi">SINAPI-BA</span>, ORSE-SE e SICRO-BA já carregadas e atualizadas de forma automática. Versão 1.3.</p></div>
+      <div class="about"><svg viewBox="0 0 336 80" role="img" aria-label="Quantifik"><g transform="translate(8 8)"><defs><linearGradient id="qka" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0A5CBD"/><stop offset="1" stop-color="#2AA6FF"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#qka)"/><circle cx="29" cy="29" r="18.5" fill="none" stroke="#fff" stroke-width="5"/><rect x="19.5" y="28" width="5" height="8" rx="1.5" fill="#fff"/><rect x="26" y="22.5" width="5" height="13.5" rx="1.5" fill="#fff"/><rect x="32.5" y="17" width="5" height="19" rx="1.5" fill="#fff"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="url(#qka)" stroke-width="11.5" stroke-linecap="round"/><path d="M41.5 41.5 52.5 48.5" fill="none" stroke="#FFD23F" stroke-width="6" stroke-linecap="round"/></g><text x="86" y="53" font-family="Segoe UI Variable Display,Segoe UI,Inter,system-ui,sans-serif" font-size="40" font-weight="700" fill="currentColor">Quantifik</text></svg><p>Quantitativos de materiais e mão de obra com preços do SINAPI-BA, ORSE-SE e SICRO-BA (DNIT), pisos do Sinduscon-BA e BDI. Bases: <span id="ref-sinapi">SINAPI-BA</span>, ORSE-SE e SICRO-BA já carregadas e atualizadas de forma automática. Versão 1.4.</p></div>
+      <div class="addcot" style="margin:0 0 14px;padding-top:0;border-top:0"><h3>Exemplo completo</h3><p class="note" style="margin:0">Uma casa térrea de 4 cômodos (sala, cozinha, quarto e banheiro) com planta cotada, planta humanizada, quantitativos, orçamento SINAPI-BA com BDI de 25% e cronograma físico-financeiro de 4 meses.</p>
+        <div class="acts"><button type="button" class="btn pri" id="qk-exemplo">Carregar exemplo completo</button></div><p class="hint" id="qk-ex-msg" role="status"></p></div>
       <p class="note" style="font-size:14px;margin-top:0"><b>Como usar:</b> na barra lateral escolha a <b>Atividade</b>, depois o <b>Grupo</b> e por fim o <b>Serviço</b>. As <b>Medidas</b>, os <b>Preços</b> e as <b>Bases</b> ficam na mesma barra.</p>
       <details style="margin-top:0">
         <summary>Levantamento de ambientes (câmera ou trena)</summary>
@@ -1327,6 +1340,123 @@ function cotCalc(c){
   const custo = res.reduce((a, r) => a + r.grand, 0);
   return { res, f, cat, custo, venda: r2(res.reduce((a, r) => a + r.venda, 0)), miss: res.reduce((a, r) => a + r.miss, 0) };
 }
+/* ---------- cronograma físico-financeiro ---------- */
+const fmt1 = v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");
+const ETAPAS = [
+  ["prelim","Serviços preliminares e canteiro",0,0.08],["terra","Movimento de terra",0.04,0.15],["fund","Fundações",0.08,0.28],
+  ["estr","Estrutura",0.2,0.5],["alv","Alvenaria e vedações",0.25,0.55],["cob","Cobertura",0.45,0.65],
+  ["inst","Instalações elétricas e hidrossanitárias",0.35,0.85],["imp","Impermeabilização",0.5,0.65],["rev","Revestimentos, pisos e forros",0.55,0.88],
+  ["esq","Esquadrias e vidros",0.7,0.92],["pint","Pintura",0.8,0.97],["pav","Pavimentação, drenagem e urbanização",0.75,0.97],
+  ["limp","Limpeza e entrega",0.95,1],["out","Outros serviços",0,1]];
+const ET_NOME = {}; ETAPAS.forEach(e => { ET_NOME[e[0]] = e[1]; });
+const ET_RX = [
+  ["limp",/LIMPEZA (FINAL|DE OBRA|DE PISO|DE PAREDE|DE REVEST|DE VIDRO|DE ESQUAD|DE LOUCA|DE BANCADA|DE TANQUE|DE PORTA|DE FORRO|DE CONTRAPISO)/],
+  ["prelim",/LOCACAO (CONVENCIONAL )?DE OBRA|CANTEIRO|PLACA DE OBRA|MOBILIZA|BARRACAO|TAPUME|INSTALACAO PROVISORIA|LIMPEZA (MECANIZADA |MANUAL )?(DE|DO) TERRENO|DEMOLI|REMOCAO|ROCADA|CAPINA|DESMATAMENTO|SERVICOS PRELIMINARES/],
+  ["terra",/ESCAVA|ATERRO|REATERRO|COMPACTA|TERRAPLEN|BOTA-FORA|APILOAMENTO/],
+  ["fund",/BALDRAME|SAPATA|ESTACA|RADIER|TUBULAO|EMBASAMENTO|BLOCO DE COROAMENTO|FUNDAC/],
+  ["alv",/ALVENARIA|CINTA DE AMARRACAO|VERGA|CONTRAVERGA|DIVISORIA|DRYWALL|ENCUNHAMENTO|ELEMENTO VAZADO/],
+  ["cob",/TELHA|TELHAMENTO|COBERTURA|CUMEEIRA|RUFO|CALHA|TRAMA|TESOURA/],
+  ["imp",/IMPERMEABILIZ/],
+  ["inst",/ELETR|TOMADA|INTERRUPTOR|LUMINARIA|DISJUNTOR|QUADRO DE DISTRIBUICAO|CABO DE COBRE|ELETRODUTO|HIDRAUL|TUBO,? (PVC|CPVC|PPR|PEX)|REGISTRO|ESGOTO|SANITAR|LOUCA|VASO|LAVATORIO|\bPIA\b|TORNEIRA|CAIXA D.AGUA|RESERVATORIO|CHUVEIRO|MISTURADOR|\bPEX\b|\bGAS\b|SPDA|ATERRAMENTO/],
+  ["pint",/PINTURA|EMASSAMENTO|SELADOR|TEXTURA|VERNIZ|MASSA CORRIDA/],
+  ["esq",/\bPORTA|JANELA|ESQUADRIA|VIDRO|PORTAO|GRADE|GUARDA-CORPO|CORRIMAO|FECHADURA/],
+  ["rev",/CHAPISCO|EMBOCO|MASSA UNICA|REBOCO|REVESTIMENTO|PISO|CONTRAPISO|REGULARIZA|RODAPE|SOLEIRA|PEITORIL|AZULEJO|CERAMIC|PORCELANATO|FORRO|GESSO|GRANITO|MARMORE/],
+  ["pav",/PAVIMENT|ASFALT|MEIO-FIO|MEIO FIO|SARJETA|INTERTRAV|CALCADA|DRENAGEM|BOCA DE LOBO|BUEIRO|IMPRIMA|SUB-BASE|PARALELEP/],
+  ["estr",/CONCRET|ARMACAO|ARMADURA|\bFORMA|LAJE|PILAR|VIGA|ACO CA|ESCORAMENTO/]];
+function etapaDe(desc){ const d = norm(desc); for (const [k, rx] of ET_RX) if (rx.test(d)) return k; return "out"; }
+const PER_TXT = { mes:["Mês","meses","M"], sem:["Semana","semanas","S"] };
+function cronoCalc(c, k){
+  const N = Math.max(0, Math.min(60, Math.round(c.prazo || 0)));
+  if (!N) return null;
+  k = k || cotCalc(c);
+  const et = new Map();
+  c.itens.forEach((it, i) => {
+    const key = it.et && ET_NOME[it.et] ? it.et : etapaDe(it.desc);
+    if (!et.has(key)) et.set(key, { key, nome:ET_NOME[key], val:0, itens:[] });
+    const e = et.get(key); e.val += k.res[i].venda; e.itens.push(i);
+  });
+  const total = k.venda || 0, per = new Array(N).fill(0);
+  const lista = ETAPAS.filter(e => et.has(e[0])).map(t => {
+    const e = et.get(t[0]), ov = c.etapas && c.etapas[t[0]];
+    let ini = Math.max(1, Math.floor(t[2] * N) + 1), fim = Math.max(ini, Math.ceil(t[3] * N));
+    if (ov){ if (ov.i >= 1) ini = Math.min(N, Math.round(ov.i)); if (ov.f >= 1) fim = Math.min(N, Math.round(ov.f)); if (fim < ini) fim = ini; }
+    ini = Math.min(ini, N); fim = Math.min(Math.max(fim, ini), N);
+    const n = fim - ini + 1, p = new Array(N).fill(0);
+    /* distribuição uniforme no intervalo; o último período fecha os centavos */
+    let acc = 0;
+    for (let m = ini; m <= fim; m++){ const v = m === fim ? r2(e.val - acc) : r2(e.val / n); p[m - 1] = v; acc = r2(acc + v); per[m - 1] = r2(per[m - 1] + v); }
+    return Object.assign(e, { ini, fim, per:p, pct: total ? e.val / total * 100 : 0 });
+  });
+  const acum = []; let s = 0; per.forEach(v => { s = r2(s + v); acum.push(s); });
+  return { N, un:c.prazoUn === "sem" ? "sem" : "mes", lista, per, acum, total };
+}
+function cronoCurva(cr){
+  const W = 640, H = 220, L = 46, R = 12, T = 14, B = 34, n = cr.N, w = (W - L - R) / n, mx = Math.max(...cr.per.map(v => cr.total ? v / cr.total * 100 : 0), 1);
+  const y = v => T + (H - T - B) * (1 - v / 100);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Curva S do cronograma" style="width:100%;height:auto;display:block">';
+  [0, 25, 50, 75, 100].forEach(v => { s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" font-size="11" text-anchor="end" fill="var(--muted)">' + v + '%</text>'; });
+  cr.per.forEach((v, i) => { const pc = cr.total ? v / cr.total * 100 : 0, h = (H - T - B) * pc / 100;
+    s += '<rect x="' + (L + i * w + w * 0.18) + '" y="' + (y(0) - h) + '" width="' + (w * 0.64) + '" height="' + h + '" fill="var(--accent)" opacity=".28"/>';
+    if (n <= 24 || i % 2 === 0) s += '<text x="' + (L + i * w + w / 2) + '" y="' + (H - B + 16) + '" font-size="11" text-anchor="middle" fill="var(--muted)">' + PER_TXT[cr.un][2] + (i + 1) + '</text>'; });
+  const pts = [[L, y(0)]].concat(cr.acum.map((v, i) => [L + (i + 1) * w, y(cr.total ? v / cr.total * 100 : 0)]));
+  s += '<polyline points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="2.5"/>';
+  pts.slice(1).forEach(p => { s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="var(--accent)"/>'; });
+  return s + '</svg>';
+}
+function cotRenderCrono(k){
+  const c = cotAtual(), box = $("cot-crono"); if (!c || !box) return;
+  if (!c.itens.length){ box.innerHTML = ""; return; }
+  const cr = cronoCalc(c, k);
+  if (!cr){ box.innerHTML = '<p class="hint" style="margin-top:6px">Digite o prazo previsto para ver o cronograma físico-financeiro.</p>'; return; }
+  const P = PER_TXT[cr.un], pc = v => cr.total ? fmt1(v / cr.total * 100) + "%" : "–";
+  let h = '<div class="crono-wrap"><table class="crono"><thead><tr><th class="ce">Etapa</th><th class="n">Valor (R$)</th><th class="n">%</th><th>Início</th><th>Fim</th>' +
+    cr.per.map((_, i) => '<th class="n">' + P[2] + (i + 1) + '</th>').join("") + '</tr></thead><tbody>';
+  cr.lista.forEach(e => {
+    h += '<tr><td class="ce">' + esc(e.nome) + '</td><td class="n">' + fmt(e.val, 2) + '</td><td class="n">' + fmt1(e.pct) + '</td>' +
+      '<td><input type="text" inputmode="numeric" class="cr-in" data-et="' + e.key + '" data-k="i" value="' + e.ini + '" aria-label="Início de ' + esc(e.nome) + '"></td>' +
+      '<td><input type="text" inputmode="numeric" class="cr-in" data-et="' + e.key + '" data-k="f" value="' + e.fim + '" aria-label="Fim de ' + esc(e.nome) + '"></td>' +
+      e.per.map(v => '<td class="n' + (v ? ' on' : '') + '">' + (v ? fmt(v, 2) : '') + '</td>').join("") + '</tr>';
+  });
+  h += '</tbody><tfoot><tr><td class="ce">Total no período</td><td class="n">' + fmt(cr.total, 2) + '</td><td class="n">100,0</td><td></td><td></td>' + cr.per.map(v => '<td class="n">' + fmt(v, 2) + '</td>').join("") + '</tr>' +
+    '<tr><td class="ce">% no período</td><td></td><td></td><td></td><td></td>' + cr.per.map(v => '<td class="n">' + pc(v) + '</td>').join("") + '</tr>' +
+    '<tr><td class="ce">Acumulado</td><td></td><td></td><td></td><td></td>' + cr.acum.map(v => '<td class="n">' + fmt(v, 2) + '</td>').join("") + '</tr>' +
+    '<tr><td class="ce">% acumulado</td><td></td><td></td><td></td><td></td>' + cr.acum.map(v => '<td class="n"><b>' + pc(v) + '</b></td>').join("") + '</tr></tfoot></table></div>' +
+    '<p class="hint">Valores com BDI. Cada etapa é distribuída por igual entre o ' + P[0].toLowerCase() + ' de início e o de fim; ajuste os números acima para refazer.</p>' +
+    '<h4 style="margin:14px 0 4px;font-size:14px">Curva S (barras: % no período; linha: % acumulado)</h4>' + cronoCurva(cr) +
+    '<details style="margin-top:10px"><summary>Etapa de cada serviço</summary>' + c.itens.map((it, i) => {
+      const key = it.et && ET_NOME[it.et] ? it.et : etapaDe(it.desc);
+      return '<div class="cr-it"><span>' + esc((it.cod ? it.cod + " - " : "") + it.desc).slice(0, 140) + '</span><select class="cr-et" data-i="' + i + '" aria-label="Etapa do serviço">' +
+        ETAPAS.map(e => '<option value="' + e[0] + '"' + (e[0] === key ? " selected" : "") + '>' + esc(e[1]) + '</option>').join("") + '</select></div>';
+    }).join("") + '<div class="acts"><button type="button" class="btn sm" id="cr-reset">Voltar ao cronograma automático</button></div></details>';
+  box.innerHTML = h;
+}
+/* página do cronograma no PDF (paisagem; períodos em blocos de até 12 colunas) */
+function pdfCrono(doc, c, k){
+  const cr = cronoCalc(c, k); if (!cr) return;
+  const C = PDF_C, P = PER_TXT[cr.un], pc = v => cr.total ? fmt1(v / cr.total * 100) + "%" : "";
+  for (let b = 0; b < cr.N; b += 12){
+    const ids = cr.per.map((_, i) => i).slice(b, b + 12);
+    doc.addPage("a4", "landscape");
+    const W = doc.internal.pageSize.getWidth(), M = 14;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(C.navy[0], C.navy[1], C.navy[2]);
+    doc.text("CRONOGRAMA FÍSICO-FINANCEIRO" + (cr.N > 12 ? "  (" + P[1] + " " + (b + 1) + " a " + Math.min(cr.N, b + 12) + ")" : ""), M, 24);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(C.grey[0], C.grey[1], C.grey[2]);
+    doc.text("Prazo previsto: " + cr.N + " " + P[1] + "   |   Valor total (BDI incluso): R$ " + fmt(cr.total, 2) + "   |   Valores distribuídos por igual entre o início e o fim de cada etapa.", M, 29.5);
+    const head = [["Etapa", "Valor (R$)", "%"].concat(ids.map(i => P[2] + (i + 1)))];
+    const body = cr.lista.map(e => [e.nome, fmt(e.val, 2), fmt1(e.pct)].concat(ids.map(i => e.per[i] ? fmt(e.per[i], 2) : "")));
+    const foot = [["Total no período", fmt(cr.total, 2), "100,0"].concat(ids.map(i => fmt(cr.per[i], 2))),
+      ["% no período", "", ""].concat(ids.map(i => pc(cr.per[i]))),
+      ["Acumulado", "", ""].concat(ids.map(i => fmt(cr.acum[i], 2))),
+      ["% acumulado", "", ""].concat(ids.map(i => pc(cr.acum[i])))];
+    doc.autoTable({ startY:33, head, body, foot, theme:"grid", margin:{ left:M, right:M, top:20, bottom:18 },
+      styles:{ fontSize:7, cellPadding:1.4, lineColor:C.line, lineWidth:0.15, textColor:[30,30,30] },
+      headStyles:{ fillColor:C.navy, textColor:255, fontStyle:"bold", halign:"center" }, footStyles:{ fillColor:C.tint, textColor:[20,20,20], fontStyle:"bold", halign:"right" },
+      columnStyles:Object.assign({ 0:{ cellWidth:58, halign:"left" }, 1:{ halign:"right", cellWidth:24 }, 2:{ halign:"right", cellWidth:12 } }, Object.fromEntries(ids.map((_, j) => [3 + j, { halign:"right" }]))),
+      didParseCell:d => { if (d.section === "body" && d.column.index > 2 && d.cell.raw) d.cell.styles.fillColor = [214, 230, 246]; if (d.section === "foot" && d.column.index === 0) d.cell.styles.halign = "left"; } });
+  }
+}
+window.qkEtapaDe = etapaDe;
+
 function cotSelOpts(sel, withNew){
   let h = cot.list.map((c, i) => '<option value="' + esc(c.id) + '"' + (c.id === cot.atual ? " selected" : "") + ">" + esc(cotNome(c, i)) + " (" + c.itens.length + ")</option>").join("");
   if (withNew) h += '<option value="__new">+ Nova cotação</option>';
@@ -1355,6 +1485,10 @@ function cotRenderBody(){
     '<div><label for="cf-val">Validade (dias)</label><input type="text" inputmode="numeric"' + v("cf-val", c.validade) + '></div></div>' +
     '<div style="margin-top:10px"><label for="cf-obs">Observações (aparecem no PDF)</label><textarea id="cf-obs" maxlength="600">' + esc(c.obs) + '</textarea></div>' +
     '<h3 style="margin-top:18px">Serviços da cotação</h3><div id="cot-itens"></div><div id="cot-tot"></div>' +
+    '<h3 style="margin-top:18px">Cronograma físico-financeiro</h3>' +
+    '<div class="two"><div><label for="cf-prazo">Prazo previsto</label><input type="text" inputmode="numeric"' + v("cf-prazo", c.prazo || "") + ' placeholder="ex.: 4"></div>' +
+    '<div><label for="cf-prazoun">Unidade</label><select id="cf-prazoun"><option value="mes"' + (c.prazoUn !== "sem" ? " selected" : "") + '>meses</option><option value="sem"' + (c.prazoUn === "sem" ? " selected" : "") + '>semanas</option></select></div></div>' +
+    '<div id="cot-crono"></div>' +
     '<label class="chk"><input type="checkbox" id="cf-det"' + (c.det ? " checked" : "") + '> Incluir no PDF a composição de custos de cada serviço</label>' +
     '<div class="acts"><button type="button" class="btn pri" id="cot-share" hidden>Compartilhar PDF</button><button type="button" class="btn" id="cot-pdf">Baixar PDF</button></div>' +
     '<p class="hint" id="cot-msg" role="status"></p>';
@@ -1379,6 +1513,7 @@ function cotRenderItens(){
       '<div class="ct"><small id="cu-' + i + '">R$ ' + fmt(it.qty > 0 ? r.venda / it.qty : 0, 2) + ' por ' + esc(un) + '</small><b id="cv-' + i + '">R$ ' + fmt(r.venda, 2) + '</b></div></div></div>';
   }).join("");
   cotRenderTot(k);
+  cotRenderCrono(k);
 }
 function cotRenderTot(k){
   const c = cotAtual(); if (!c) return;
@@ -1399,6 +1534,7 @@ function cotUpdateVals(){
     if (b) b.textContent = "R$ " + fmt(it.qty > 0 ? r.venda / it.qty : 0, 2) + " por " + unitPretty(it.un);
   });
   cotRenderTot(k);
+  cotRenderCrono(k);
 }
 async function cotRender(){
   const c = cotAtual();
@@ -1428,16 +1564,24 @@ $("cot-body").addEventListener("input", e => {
   else if (t.id === "cf-obs") c.obs = t.value;
   else if (t.id === "cf-val") c.validade = Math.max(0, Math.round(num(t.value)));
   else if (t.id === "cf-bdi"){ c.bdi = Math.max(0, num(t.value)); cotSave(); cotUpdateVals(); return; }
+  else if (t.id === "cf-prazo"){ const v = Math.round(num(t.value)); c.prazo = v > 0 ? Math.min(60, v) : 0; cotSave(); cotRenderCrono(); return; }
   else if (t.classList.contains("cq-in")){ const it = c.itens[+t.getAttribute("data-i")]; if (it){ it.qty = Math.max(0, num(t.value)); cotSave(); cotUpdateVals(); } return; }
   else return;
   cotSave();
   if (t.id === "cf-cliente" || t.id === "cf-obra"){ const sel = $("cot-sel"), i = cot.list.indexOf(c); if (sel.options[i]) sel.options[i].textContent = cotNome(c, i) + " (" + c.itens.length + ")"; }
 });
-$("cot-body").addEventListener("change", e => { const c = cotAtual(); if (c && e.target.id === "cf-det"){ c.det = e.target.checked; cotSave(); } });
+$("cot-body").addEventListener("change", e => {
+  const c = cotAtual(), t = e.target; if (!c) return;
+  if (t.id === "cf-det"){ c.det = t.checked; cotSave(); }
+  else if (t.id === "cf-prazoun"){ c.prazoUn = t.value === "sem" ? "sem" : "mes"; cotSave(); cotRenderCrono(); }
+  else if (t.classList.contains("cr-in")){ const v = Math.round(num(t.value)); c.etapas = c.etapas || {}; const o = c.etapas[t.dataset.et] = c.etapas[t.dataset.et] || {}; o[t.dataset.k] = v > 0 ? v : 0; cotSave(); cotRenderCrono(); }
+  else if (t.classList.contains("cr-et")){ const it = c.itens[+t.dataset.i]; if (it){ it.et = t.value; cotSave(); cotRenderCrono(); } }
+});
 $("cot-body").addEventListener("click", e => {
   const c = cotAtual(), t = e.target; if (!c || !t.closest) return;
   const del = t.closest(".cq-del");
   if (del){ c.itens.splice(+del.getAttribute("data-i"), 1); cotSave(); cotRenderItens(); renderAddCot(); return; }
+  if (t.closest("#cr-reset")){ delete c.etapas; c.itens.forEach(it => delete it.et); cotSave(); cotRenderCrono(); return; }
   if (t.closest("#cot-pdf")) cotPdf(false);
   else if (t.closest("#cot-share")) cotPdf(true);
 });
@@ -1453,16 +1597,68 @@ $("ac-add").onclick = async () => {
 };
 renderAddCot();
 
+/* exemplo completo: levantamento -> quantitativos -> orçamento -> cronograma */
+window.qkExemplo = async function(){
+  if (!window.qkLevExemplo) return null;
+  const q = window.qkLevExemplo();
+  if (!state.data.sinapi) await loadBase("sinapi");
+  const L = q.L, f2 = v => fmt(v, 2);
+  const lista = [
+    ["105009", 2 * (q.larg + q.comp) + 4, "gabarito: 2 × (" + f2(q.larg) + " + " + f2(q.comp) + ") + 4,00 m"],
+    ["93358", L * 0.4 * 0.5, "vala 0,40 × 0,50 m sob " + f2(L) + " m de paredes"],
+    ["96539", L * 0.3 * 2, "fôrma do baldrame: 2 faces × 0,30 m × " + f2(L) + " m"],
+    ["104918", L * 3.2, "aço 8 mm: 3,2 kg/m × " + f2(L) + " m"],
+    ["96555", L * 0.15 * 0.3, "baldrame 0,15 × 0,30 m × " + f2(L) + " m"],
+    ["103328", L * q.pe - q.abAlv, f2(L) + " m de paredes × 2,80 m − portas e janelas"],
+    ["105034", L, "cinta sobre " + f2(L) + " m de paredes"],
+    ["92544", q.constr * 1.15, "área construída " + f2(q.constr) + " m² × 1,15 (beiral e inclinação)"],
+    ["94201", q.constr * 1.15, "área construída " + f2(q.constr) + " m² × 1,15 (beiral e inclinação)"],
+    ["87879", q.parLiq, "levantamento: paredes, área líquida (todas as faces)"],
+    ["104959", q.parLiq - q.banPar, "levantamento: paredes, exceto banheiro"],
+    ["87267", q.banPar, "levantamento: paredes do banheiro"],
+    ["98555", q.banPiso + 0.3 * q.banPerim, "banheiro: piso + 0,30 m de subida nas paredes"],
+    ["87632", q.util, "levantamento: área útil"],
+    ["87248", q.util, "levantamento: área útil"],
+    ["88648", q.rodape, "levantamento: rodapé (sem o banheiro)"],
+    ["96109", q.util, "levantamento: área de teto"],
+    ["92029", q.ambientes * 3, "3 pontos por ambiente"],
+    ["91925", q.util * 8, "estimativa: 8 m de cabo por m² de área útil"],
+    ["100857", 1, "banheiro"], ["86905", 1, "banheiro"], ["86908", 1, "cozinha"],
+    ["88497", q.parLiq - q.banPar, "levantamento: paredes, exceto banheiro"],
+    ["88489", q.parLiq - q.banPar, "levantamento: paredes, exceto banheiro"],
+    ["88488", q.util, "levantamento: área de teto"],
+    ["91332", q.portas, "levantamento: portas (comuns contadas uma vez)"],
+    ["94570", q.janelaM2, "levantamento: área das janelas"],
+    ["99803", q.util, "levantamento: área útil"]
+  ];
+  const itens = lista.map(([cod, qt, med]) => { const comp = state.data.sinapi && state.data.sinapi.byCode.get(cod);
+    return comp && qt > 0 ? { base:"sinapi", cod, desc:comp.descricao, un:comp.unidade, qty:Math.round(qt * 10000) / 10000, med } : null; }).filter(Boolean);
+  cot.list = cot.list.filter(c => !c.ex);
+  cotNova({ cliente:"Cliente exemplo", obra:"Casa térrea com 4 cômodos (exemplo)", bdi:25, prazo:4, prazoUn:"mes", ex:true, det:true, itens,
+    obs:"Exemplo do Quantifik: quantidades tiradas do levantamento da casa de exemplo (Levant. > Planta do imóvel), preços SINAPI-BA e mão de obra pelos pisos do Sinduscon-BA. Fundação, cobertura e instalações são estimativas simplificadas, só para ilustrar." });
+  cotSave(); renderAddCot();
+  return { itens:itens.length, faltam:lista.length - itens.length, util:q.util };
+};
+window.qkExemploCotRm = () => { cot.list = cot.list.filter(c => !c.ex); if (!cotAtual()) cot.atual = cot.list.length ? cot.list[0].id : null; cotSave(); renderAddCot(); };
+$("qk-exemplo").onclick = async () => {
+  const m = $("qk-ex-msg"); m.textContent = "Montando o exemplo...";
+  const r = await window.qkExemplo();
+  if (!r){ m.textContent = "Não foi possível montar o exemplo."; return; }
+  m.textContent = "Exemplo carregado: " + r.itens + " serviços orçados" + (r.faltam ? " (" + r.faltam + " não encontrados nesta base)" : "") + ". Veja a planta em Levant. > Planta do imóvel.";
+  if (window.qkTab) window.qkTab("cot");
+};
+
 /* exportar e importar cotações */
 function bkMsg(t, bad){ const e = $("cot-bk"); if (e){ e.textContent = t || ""; e.style.color = bad ? "#b3261e" : ""; } }
 function cotLimpa(o){
   const t = (v, n) => String(v == null ? "" : v).slice(0, n), nn = (v, d) => { const x = Number(v); return isFinite(x) ? x : d; };
   if (!o || typeof o !== "object" || !Array.isArray(o.itens)) return null;
   const itens = o.itens.filter(i => i && (i.base === "sinapi" || i.base === "orse" || i.base === "sicro")).map(i => ({
-    base:i.base, cod:t(i.cod, 40), desc:t(i.desc, 400), un:t(i.un, 20), qty:Math.max(0, nn(i.qty, 0)), med:t(i.med, 200) }));
+    base:i.base, cod:t(i.cod, 40), desc:t(i.desc, 400), un:t(i.un, 20), qty:Math.max(0, nn(i.qty, 0)), med:t(i.med, 200), et:typeof i.et === "string" ? t(i.et, 10) : undefined }));
+  const et = {}; if (o.etapas && typeof o.etapas === "object") Object.keys(o.etapas).slice(0, 20).forEach(k => { const x = o.etapas[k]; if (x && typeof x === "object") et[t(k, 10)] = { i:Math.max(0, Math.round(nn(x.i, 0))), f:Math.max(0, Math.round(nn(x.f, 0))) }; });
   return { id:t(o.id, 40) || cotId(), cliente:t(o.cliente, 120), obra:t(o.obra, 120), resp:t(o.resp, 80),
     data:/^\d{4}-\d{2}-\d{2}$/.test(String(o.data)) ? o.data : cotHoje(), validade:Math.max(0, Math.round(nn(o.validade, 30))),
-    bdi:Math.max(0, nn(o.bdi, 0)), obs:t(o.obs, 600), det:o.det !== false, num:t(o.num, 20), criado:nn(o.criado, Date.now()), itens };
+    bdi:Math.max(0, nn(o.bdi, 0)), obs:t(o.obs, 600), prazo:Math.max(0, Math.min(60, Math.round(nn(o.prazo, 0)))), prazoUn:o.prazoUn === "sem" ? "sem" : "mes", etapas:et, det:o.det !== false, num:t(o.num, 20), criado:nn(o.criado, Date.now()), itens };
 }
 $("cot-exp").onclick = () => {
   if (!cot.list.length){ bkMsg("Não há cotações para exportar.", true); return; }
@@ -1658,10 +1854,12 @@ function cotBuild(c, k){
     });
   }
 
+  if (c.prazo > 0) pdfCrono(doc, c, k);
   /* cabeçalho e rodapé de todas as páginas */
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++){
     doc.setPage(i);
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
     doc.setFillColor(C.navy[0], C.navy[1], C.navy[2]);
     if (i === 1){
       doc.rect(0, 0, W, 34, "F"); doc.setFillColor(C.blue[0], C.blue[1], C.blue[2]); doc.rect(0, 34, W, 1.6, "F");
@@ -2375,7 +2573,7 @@ function geom(r,opt){opt=opt||{};const p=r.pts,n=p.length;if(n<3)return null;con
       [e.a,e.b].forEach(q=>{L(add(q,mul(e.n,t+0.08)),add(q,mul(e.n,off+0.1)),'COTAS');const c=add(q,mul(e.n,off)),k=mul(add(e.u,e.n),0.06);L(sub(c,k),add(c,k),'COTAS')});
       T(add(add(e.a,mul(e.u,e.L/2)),mul(e.n,off+0.13)),0.15,fmt(e.L),rot,'COTAS')}
     if(!opt.semIdent)T(add(add(e.a,mul(e.u,e.L/2)),mul(e.n,-0.28)),0.12,'P'+(i+1),rot,'IDENT')});
-  const c=centroid(p),A=Math.abs(sArea(p));T(add(c,V(0,0.25)),0.22,r.nome,0,'TEXTO');T(c,0.16,'A = '+fmt(A)+' m²',0,'TEXTO');T(add(c,V(0,-0.24)),0.14,'PD = '+fmt(r.pe)+' m',0,'TEXTO');
+  const c=centroid(p),A=Math.abs(sArea(p)),bw=Math.max(...p.map(q=>q.x))-Math.min(...p.map(q=>q.x)),hn=Math.max(0.1,Math.min(0.22,bw*0.85/(String(r.nome).length*0.56)));T(add(c,V(0,0.25)),hn,r.nome,0,'TEXTO');T(c,0.16,'A = '+fmt(A)+' m²',0,'TEXTO');T(add(c,V(0,-0.24)),0.14,'PD = '+fmt(r.pe)+' m',0,'TEXTO');
   return G}
 
 /* ---------- quantitativos de um ambiente ---------- */
@@ -2575,6 +2773,32 @@ function renderImovel(box){const ms=measured();
   svg.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);if(!p)return;drag.dx=p.x-drag.x0;drag.dy=p.y-drag.y0;drag.g.setAttribute('transform',`translate(${drag.dx} ${drag.dy})`)});
   const fim=()=>{if(!drag)return;const r=roomById(drag.id);if(r&&(Math.abs(drag.dx)>0.005||Math.abs(drag.dy)>0.005)){r.place={...r.place,x:+(r.place.x+drag.dx).toFixed(4),y:+(r.place.y-drag.dy).toFixed(4)};save()}drag=null;render()};
   svg.addEventListener('pointerup',fim);svg.addEventListener('pointercancel',fim)}
+/* ---------- exemplo completo: casa térrea com 4 cômodos ---------- */
+function removerExemplo(){rooms.forEach(r=>{if(r.ex)r.ab.forEach(o=>desligar(r,o))});rooms=rooms.filter(r=>!r.ex);if(cur&&cur!=='__imovel'&&!room())cur=null;save()}
+window.qkLevExemplo=function(){removerExemplo();
+  const R=(nome,w,h,ab)=>{const r=newRoom(nome);r.ex=true;r.pe=2.8;r.esp=0.15;r.pts=[V(0,0),V(w,0),V(w,h),V(0,h)];r.ab=ab.map(o=>({id:opId(),peit:0,...o}));rooms.push(r);return r};
+  const sala=R('Sala (exemplo)',4,3.5,[{tipo:'porta',parede:0,dist:1.6,larg:0.9,alt:2.1},{tipo:'janela',parede:3,dist:1.0,larg:1.5,alt:1.2,peit:1.0},{tipo:'porta',parede:1,dist:0.4,larg:0.8,alt:2.1},{tipo:'porta',parede:2,dist:2.8,larg:0.8,alt:2.1}]);
+  const coz=R('Cozinha (exemplo)',3,3.5,[{tipo:'porta',parede:3,dist:2.3,larg:0.8,alt:2.1},{tipo:'janela',parede:1,dist:1.0,larg:1.2,alt:1.0,peit:1.1},{tipo:'porta',parede:0,dist:2.0,larg:0.8,alt:2.1}]);
+  const qto=R('Quarto (exemplo)',3.5,3,[{tipo:'porta',parede:0,dist:0.4,larg:0.8,alt:2.1},{tipo:'janela',parede:2,dist:1.0,larg:1.5,alt:1.2,peit:1.0},{tipo:'porta',parede:1,dist:0.3,larg:0.6,alt:2.1}]);
+  const ban=R('Banheiro (exemplo)',1.5,2.4,[{tipo:'porta',parede:3,dist:1.5,larg:0.6,alt:2.1},{tipo:'janela',parede:1,dist:0.8,larg:0.6,alt:0.6,peit:1.5}]);
+  const lig=(a,ia,b,ib)=>{a.ab[ia].liga={r:b.id,o:b.ab[ib].id};b.ab[ib].liga={r:a.id,o:a.ab[ia].id}};
+  /* posição: a sala fica ao lado dos ambientes já medidos, e os outros encaixam pelas portas */
+  const outros=measured().filter(r=>!r.ex&&r.place),bb=outros.length?caixa(outros):null;
+  sala.place={x:bb?+(bb.Mx+2).toFixed(4):0,y:bb?+bb.my.toFixed(4):0,rot:0};
+  lig(sala,2,coz,0);lig(sala,3,qto,0);lig(qto,2,ban,0);
+  alinhar(coz,coz.ab[0],sala,sala.ab[2],false);alinhar(qto,qto.ab[0],sala,sala.ab[3],false);alinhar(ban,ban.ab[0],qto,qto.ab[2],false);
+  save();
+  /* quantidades para o orçamento, só dos cômodos do exemplo */
+  const ex=[sala,coz,qto,ban],q=ex.map(Q),Gs=ex.map(r=>geomX(r,r.place));
+  const util=q.reduce((s,x)=>s+x.piso,0),constr=areaUniao(Gs.map(G=>G.O)),b=caixa(ex);
+  const vistos=new Set();let portas=0,janelaM2=0,abAlv=0;
+  ex.forEach(r=>r.ab.forEach(o=>{if(vistos.has(o.id))return;vistos.add(o.id);if(o.liga)vistos.add(o.liga.o);if(o.tipo==='porta')portas++;else janelaM2+=o.larg*o.alt;abAlv+=o.larg*o.alt}));
+  const L=(constr-util)/0.15;
+  return{util,constr,L,pe:2.8,portas,janelaM2,abAlv,larg:b.Mx-b.mx,comp:b.My-b.my,
+    parLiq:q.reduce((s,x)=>s+x.parLiq,0),rodape:q.slice(0,3).reduce((s,x)=>s+x.rodape,0),
+    banPar:q[3].parLiq,banPiso:q[3].piso,banPerim:q[3].perim,ambientes:ex.length}};
+window.qkLevRemoverExemplo=()=>{removerExemplo();render();sync()};
+
 window.qkImovel={autoEncaixar,alinhar,ligar,quantImovel,areaUniao,rooms:()=>rooms};
 
 /* ---------- tela Levantamento ---------- */
@@ -2583,9 +2807,9 @@ function render(){const box=$('lv-body');if(!box)return;if(cur==='__imovel')retu
     <div class="acts"><input type="text" id="lv-nn" aria-label="Nome do novo ambiente" value="Ambiente ${rooms.length+1}" style="flex:1;min-width:150px;width:auto"><button type="button" class="btn pri" id="lv-add">+ Novo ambiente</button></div>
     <div class="lv-list">${rooms.map(x=>{const q=x.pts.length>2?fmt(Math.abs(sArea(x.pts)))+' m²':'sem medidas';return`<button type="button" class="lv-item" data-id="${esc(x.id)}"><b>${esc(x.nome)}</b><span>${q}</span></button>`}).join('')||'<div class="empty">Nenhum ambiente ainda. Crie um acima ou veja o exemplo.</div>'}</div>
     ${measured().length?`<div class="acts"><button type="button" class="btn pri" id="lv-imv">Planta do imóvel (${measured().length} ambiente${measured().length>1?"s":""})</button></div>`:""}
-    <div class="acts"><button type="button" class="btn sm" id="lv-ex">Criar exemplo (quarto com porta e janela)</button></div>`;
+    <div class="acts"><button type="button" class="btn sm" id="lv-ex">Carregar exemplo completo (casa com 4 cômodos)</button>${rooms.some(x=>x.ex)?'<button type="button" class="btn sm lv-del" id="lv-exrm">Remover exemplo</button>':''}</div>`;
     $('lv-add').onclick=()=>{const x=newRoom($('lv-nn').value.trim()||'Ambiente');rooms.push(x);cur=x.id;tab='medir';save();render();sync()};
-    $('lv-ex').onclick=()=>{const x=newRoom('Quarto exemplo');x.pts=[V(0,0),V(3.5,0),V(3.5,3.2),V(0,3.2)];x.ab=[{id:opId(),tipo:'porta',parede:0,dist:0.3,larg:0.8,alt:2.1,peit:0},{id:opId(),tipo:'janela',parede:2,dist:1.15,larg:1.2,alt:1.2,peit:1.0}];rooms.push(x);cur=x.id;tab='planta';save();render();sync()};
+    $('lv-ex').onclick=async()=>{if(window.qkExemplo){await window.qkExemplo();note='Exemplo carregado: Sala, Cozinha, Quarto e Banheiro já encaixados. O orçamento e o cronograma estão em <b>Cotações</b>.';cur='__imovel';render()}};{const xr=$('lv-exrm');if(xr)xr.onclick=()=>{window.qkLevRemoverExemplo();if(window.qkExemploCotRm)window.qkExemploCotRm()}}
     {const bi=$('lv-imv');if(bi)bi.onclick=()=>{cur='__imovel';selR=null;render()}}
     box.querySelectorAll('.lv-item').forEach(c=>c.onclick=()=>{cur=c.dataset.id;const x=room();tab=x.pts.length>2?'planta':'medir';render()});return}
   const T=[['medir','Medir'],['planta','Planta'],['hum','Humanizada'],['paredes','Paredes e aberturas'],['quant','Quantitativos']];
