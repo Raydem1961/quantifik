@@ -587,7 +587,11 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
           <input type="file" id="cot-imp" accept=".json,application/json" hidden>
         </div>
         <p class="hint" id="cot-bk" role="status"></p>
-        <h3 style="margin-top:16px">Backup automático no Google Drive</h3>
+        <h3 style="margin-top:16px">Backup no Google Drive pelo celular</h3>
+        <p class="note" style="margin:0">Sem configurar nada: toque no botão, escolha <b>Drive</b> e a pasta <b>Quantifik/backup</b>. O app lembra você uma vez por dia se houver alterações sem backup.</p>
+        <div class="acts"><button type="button" class="btn sm pri" id="gd-share">Enviar backup ao Drive</button></div>
+        <p class="hint" id="gd-smsg" role="status"></p>
+        <h3 style="margin-top:16px">Backup automático no Google Drive (configurar no computador ou tablet)</h3>
         <p class="note" style="margin:0">Envia sozinho uma cópia de tudo para a pasta <b>Quantifik/backup</b> do seu Drive: ao abrir o app (se o último envio tiver mais de 1 dia) e 2 minutos depois de cada alteração. Fica 1 arquivo por dia, e os últimos 30 dias são guardados.</p>
         <div class="acts"><button type="button" class="btn sm" id="gd-copy">1. Copiar código do Google</button><a class="btn sm" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">2. Abrir Google Apps Script</a></div>
         <label for="gd-url" style="margin-top:8px">3. Endereço do app da Web (termina em /exec)</label>
@@ -1787,7 +1791,30 @@ async function gdEnviar(manual){
     gdRender(manual ? "Não consegui enviar: " + gd.erro : "", manual); return false;
   }finally{ gdBusy = false; }
 }
-function gdAgendar(){ if (!gd.url) return; gd.pend = true; lsSet(GD_KEY, gd); clearTimeout(gdTimer); gdTimer = setTimeout(() => gdEnviar(false), 120000); }
+async function gdCompartilhar(){
+  const m = $("gd-smsg");
+  const dados = { app:"quantifik-backup", v:2, tipo:"completo", exportado:new Date().toISOString(), seq:cot.seq || 0, list:cot.list, levantamento:window.qkLevAPI ? window.qkLevAPI.todos() : [] };
+  const nome = "Backup_Quantifik_" + new Date().toISOString().slice(0, 10) + ".json";
+  const file = new File([JSON.stringify(dados)], nome, { type:"application/json" });
+  let ok = false;
+  try{
+    if (navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:nome }); ok = true; }
+    else { pdfBaixar(file); ok = true; if (m) m.textContent = "Arquivo salvo em Downloads. Envie-o ao Drive pelo app Arquivos."; }
+  }catch(e){ if (m) m.textContent = e && e.name === "AbortError" ? "Envio cancelado." : "Não consegui abrir o compartilhamento."; }
+  if (ok){ gd.compart = Date.now(); gd.sujo = false; lsSet(GD_KEY, gd); if (m && navigator.canShare) m.textContent = "Escolha Drive, depois a pasta Quantifik/backup, e toque em Salvar."; }
+  const b = $("gd-lembra"); if (b) b.remove();
+}
+$("gd-share").onclick = gdCompartilhar;
+function gdLembrar(){
+  if (gd.url || !gd.sujo || (gd.compart && Date.now() - gd.compart < 864e5) || (gd.adiado && Date.now() - gd.adiado < 864e5) || $("gd-lembra")) return;
+  const d = document.createElement("div"); d.id = "gd-lembra";
+  d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:60;background:#0b2a5b;color:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:560px;margin:0 auto";
+  d.innerHTML = '<span style="flex:1 1 200px">Há alterações sem backup. Enviar uma cópia ao Google Drive?</span><button type="button" class="btn sm pri" id="gd-l-ok">Enviar</button><button type="button" class="btn sm" id="gd-l-no">Depois</button>';
+  document.body.appendChild(d);
+  $("gd-l-ok").onclick = gdCompartilhar;
+  $("gd-l-no").onclick = () => { gd.adiado = Date.now(); lsSet(GD_KEY, gd); d.remove(); };
+}
+function gdAgendar(){ if (!gd.url){ if (!gd.sujo){ gd.sujo = true; lsSet(GD_KEY, gd); } return; } gd.pend = true; lsSet(GD_KEY, gd); clearTimeout(gdTimer); gdTimer = setTimeout(() => gdEnviar(false), 120000); }
 (function(){
   const orig = Storage.prototype.setItem;
   Storage.prototype.setItem = function(k, v){ orig.apply(this, arguments); if (this === localStorage && (k === COT_KEY || k === "qk_lev")) gdAgendar(); };
@@ -1806,6 +1833,7 @@ $("gd-off").onclick = () => { if (!confirm("Desativar o backup automático no Go
 window.addEventListener("online", () => { if (gd.url && gd.pend) gdEnviar(false); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && gd.url && gd.pend && gdTimer){ clearTimeout(gdTimer); gdEnviar(false); } });
 gdRender();
+setTimeout(gdLembrar, 4000);
 setTimeout(() => { if (gd.url && (gd.pend || !gd.ultimo || Date.now() - gd.ultimo > 864e5)) gdEnviar(false); }, 5000);
 /* exemplo completo direto em Cotações */
 function exRender(){
