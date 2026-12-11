@@ -1867,7 +1867,7 @@ const GEN_PAD = { pop:"Popular", med:"Médio", alto:"Alto / luxo" };
 function genDefaults(){
   return { tipo:"terrea", padrao:"med", fonte:"dig", cliente:"", obra:"", Ap:100, n:1, nu:1, pe:2.8, nb:2, nq:3, coz:true, serv:true,
     terreno:"plano", desn:1, fund:"sap", estr:"conc", laje:"pre", cob:"cer", alv:"c9", piso:"cer", revMol:"meia", forro:"gesso", esq:"alu",
-    eletr:true, hidro:true, esgoto:true, fossa:false, spda:false, calcada:true, adm:true, bdi:25,
+    eletr:true, hidro:true, esgoto:true, fossa:false, spda:false, calcada:true, adm:true, bdi:25, inc:true, gas:true, interf:true, cftv:true, dados:true, arcond:false, grades:false, muroL:0, jardim:0, placa:true,
     gc:40, gl:20, gh:8, gpiso:"15", gcob:"met", gnb:2,
     pc:200, pl:7, prev:"cbuq", pecb:5, pebase:15, pesub:0, pcorte:0, paterro:0, pdmt:10, pdmtb:30, pmf:true, psarj:true, pcal:0 };
 }
@@ -1923,6 +1923,7 @@ function genCalc0(p){
   /* 1. preliminares */
   add("prelim", 98524, Ap * 1.3, "limpeza: projeção " + gf2(Ap) + " m² × 1,30");
   add("prelim", 105009, Pext + 8, "gabarito: perímetro " + gf2(Pext) + " m + 8,00 m");
+  if (p.placa) add("prelim", 103689, pop && N === 1 ? 2 : 4, "placa de obra");
   if (N >= 2) add("prelim", 98458, (Math.sqrt(Ap) + 10) * 2.2, "tapume na frente: (" + gf2(Math.sqrt(Ap)) + " + 10) m × 2,20 m");
   /* 2. movimento de terra */
   const vt = Ap * (+p.desn || 0) / 2;
@@ -2111,7 +2112,8 @@ function genCalc0(p){
   add("esq", pop ? 91331 : alto ? 90848 : 91330, nBanP, "portas dos banheiros");
   add("esq", pop ? 91305 : 90831, nBanP, "fechaduras de banheiro");
   add("esq", pop ? 91316 : 94805, pExt, "portas externas" + (nu > 1 ? ": 1 por unidade + acesso" : ""));
-  if (alto || pop) add("pint", 102221, (pop ? pExt : pInt + nBanP) * 1.68 * 2 * 1.15, "pintura das portas de madeira (2 faces + batentes)");
+  const nPm = pInt + nBanP + (pop ? pExt : 0);
+  add("pint", 102219, nPm * 1.68 * 2 * 1.15, "esmalte nas portas de madeira: " + nPm + " portas × 2 faces + batentes");
   const janBan = nb * 0.36, janSoc = Math.max(0, janM2 * N - janBan);
   add("esq", { alu:94570, pvc:100663, mad:100665 }[p.esq] || 94570, janSoc, "janelas: área útil ÷ 7 (iluminação e ventilação)");
   add("esq", p.esq === "pvc" ? 100661 : 94569, janBan, "basculantes dos banheiros: 0,36 m² cada");
@@ -2120,12 +2122,90 @@ function genCalc0(p){
   /* 11. pintura */
   const pintW = Math.max(0, parInt - revA);
   add("pint", 88485, pintW, "selador nas paredes internas");
-  if (alto) add("pint", 88497, pintW, "massa corrida nas paredes");
+  if (!pop) add("pint", 88497, pintW, "massa corrida nas paredes (2 demãos)");
   add("pint", pop ? 104641 : alto ? 88489 : 104642, pintW, "paredes internas sem cerâmica");
   const tetoPint = (p.forro === "gesso" ? forroA : 0) + tetoReb;
+  if (tetoPint && !pop) add("pint", 88496, tetoPint, "massa corrida nos tetos (2 demãos)");
   if (tetoPint) add("pint", pop ? 104639 : alto ? 88488 : 104640, tetoPint, "tetos (gesso ou laje rebocada)");
   add("pint", N <= 2 ? 88415 : 88411, parExt, "selador externo");
   add("pint", N <= 2 ? (alto ? 88431 : 88423) : 88417, parExt, "textura acrílica nas fachadas");
+
+  /* 11b. sistemas complementares */
+  const unif = nu === 1 && !com && N <= 2;
+  if (p.inc){
+    add("inst", 101909, Math.max(1, N, Math.ceil(Atot / 200)), "extintores PQS 6 kg: 1 a cada 200 m² (mínimo 1 por pavimento)");
+    if (!unif){
+      add("inst", 101907, N, "extintores CO2 6 kg: 1 por pavimento (quadros elétricos)");
+      add("inst", 97599, Math.ceil(Atot / 40), "iluminação de emergência: 1 a cada 40 m²");
+    }
+    if (Atot > 750){
+      const nh = N >= 2 ? N : Math.ceil(Atot / 600);
+      add("inst", 96765, nh, "hidrantes: " + (N >= 2 ? "1 por pavimento" : "1 a cada 600 m²"));
+      add("inst", 92367, pe * N + 20 + (N === 1 ? Math.sqrt(Atot) * 2 : 0), "rede de hidrantes em aço galvanizado 2 1/2\"");
+      add("inst", 106677, 1, "registro de recalque no passeio");
+      add("inst", 102116, 1, "bomba de incêndio");
+      notas.push("Hidrantes: a reserva técnica de incêndio deve ser somada ao volume do reservatório.");
+    }
+    if (Atot > 750 || N >= 3 || (com && Atot > 300)){
+      add("inst", 106495, 1, "central de alarme de incêndio");
+      add("inst", 106489, N * (Atot / N > 500 ? 2 : 1), "acionadores manuais com sirene: " + (Atot / N > 500 ? "2" : "1") + " por pavimento");
+    }
+    if (N >= 4) add("esq", 106140, N, "portas corta-fogo da escada: 1 por pavimento");
+    notas.push("Incêndio: quantidades estimadas; o projeto deve seguir as Instruções Técnicas do Corpo de Bombeiros da Bahia.");
+  }
+  if (p.gas && nCoz){
+    if (nu === 1){
+      add("inst", 107311, 1, "regulador de gás GLP");
+      add("inst", 100803, 8 + (alto ? 6 : 0), "tubulação de gás até o fogão" + (alto ? " e o aquecedor" : ""));
+      notas.push("Gás: o abrigo dos botijões não foi incluído.");
+    } else {
+      const pilhas = Math.ceil(nu / N);
+      add("inst", 100796, 20, "ligação da central de gás ao prédio");
+      add("inst", 107314, 1, "regulador de pressão geral");
+      add("inst", 100843, pilhas * pe * N, "prumadas de gás: " + pilhas + " × " + gf2(pe * N) + " m");
+      add("inst", 107295, Math.ceil(nu / 4), "abrigos de medidores (até 4 cada)");
+      add("inst", 100790, nu, "cavaletes com medidor e regulador: 1 por unidade");
+      add("inst", 100803, 8 * nu, "ramal interno: 8 m por unidade");
+      notas.push("Gás: a central de GLP (cilindros ou tanque) é fornecida pela distribuidora e não foi incluída.");
+    }
+    if (alto) add("inst", 106494, nCoz, "detector de gás na cozinha");
+  }
+  if (p.interf){
+    if (nu > 1 || com) add("inst", 106081, Math.ceil(nu / 16), "interfone coletivo (16 ramais cada)");
+    else add("inst", 106079, 1, "porteiro eletrônico");
+  }
+  if (p.cftv){
+    const cams = unif ? (pop ? 2 : 4) : 4 + N;
+    add("inst", 97603, cams, cams + " câmeras");
+    add("inst", 100554, cams * 25, "cabo coaxial: 25 m por câmera");
+    add("inst", 106084, 1, "rack para o gravador");
+    notas.push("CFTV: o gravador (DVR) e o disco não têm composição no SINAPI; inclua cotação.");
+  }
+  if (p.dados){
+    const pts = com ? Math.ceil(Atot / 10) : (nq + nu) * (alto ? 2 : 1);
+    add("inst", 98307, pts, "pontos de rede: " + (com ? "1 a cada 10 m²" : "quartos e salas"));
+    add("inst", com ? 98297 : 98296, pts * 15, "cabo de rede cat. 6: 15 m por ponto");
+    add("inst", 98308, nu, "ponto de telefone: 1 por unidade");
+    add("inst", 100556, nu, "caixa de passagem de telecom: 1 por unidade");
+  }
+  if (p.arcond){ const n = com ? Math.ceil(Atot / 25) : nq + nu; add("inst", 104325, n, "infraestrutura de ar-condicionado: " + (com ? "1 a cada 25 m²" : "quartos e salas")); notas.push("Ar-condicionado: só a infraestrutura; os aparelhos não foram incluídos."); }
+  if (N >= 3) add("inst", 102132, 1, "bombas de recalque (2 bombas com quadro)");
+  if (p.grades) add("esq", 99861, janM2, "grades nas janelas do térreo");
+  const mL = Math.max(0, +p.muroL || 0);
+  if (mL){
+    const ma = mL * 2.2;
+    add("pav", 96527, mL * 0.4 * 0.5, "vala do muro: " + gf2(mL) + " m × 0,40 × 0,50 m");
+    add("pav", 96539, mL * 0.3 * 2, "fôrma da viga do muro");
+    add("pav", 104918, mL * 0.15 * 0.3 * 80, "aço da viga do muro");
+    add("pav", 96555, mL * 0.15 * 0.3, "viga baldrame do muro 0,15 × 0,30 m");
+    add("pav", 107357, ma, "muro: " + gf2(mL) + " m × 2,20 m");
+    add("pav", 87905, ma * 2, "chapisco nas duas faces do muro");
+    add("pav", 87794, ma * 2, "reboco nas duas faces do muro");
+    add("pint", 88415, ma * 2, "selador no muro"); add("pint", 88423, ma * 2, "textura no muro");
+    add("pav", 106463, 2.2, "portão de pedestre");
+    notas.push("Portão de veículos não tem composição SINAPI equivalente: inclua cotação.");
+  }
+  if (+p.jardim > 0) add("pav", 103946, +p.jardim, "grama em placas no jardim");
 
   /* 12. externas e limpeza */
   if (p.calcada){ add("pav", 95241, Pext * 0.8, "calçada em volta: perímetro × 0,80 m (base)"); add("pav", 106789, Pext * 0.8, "calçada em volta: acabamento cimentado"); }
@@ -2155,7 +2235,10 @@ function genGalpao(p, add, notas, out){
   add("terra", 93382, ((s + 0.6) * (s + 0.6) * 1.5 - v) * nP, "reaterro das sapatas");
   const kg = 18 + 0.8 * Math.max(0, W - 10) + 1.2 * Math.max(0, H - 6);
   add("estr", 100378, A * kg, "estrutura metálica: " + gf2(kg) + " kg/m² × " + gf2(A) + " m²");
-  notas.push("Estrutura metálica estimada em " + gf2(kg) + " kg/m², com a composição de tesoura de aço do SINAPI (sem pintura). Confirme com o projeto estrutural.");
+  notas.push("Estrutura metálica estimada em " + gf2(kg) + " kg/m², com a composição de tesoura de aço do SINAPI. Confirme com o projeto estrutural.");
+  const apint = A * kg * 0.035;
+  add("pint", 100720, apint, "fundo anticorrosivo na estrutura: 0,035 m² por kg");
+  add("pint", 100723, apint * 2, "esmalte na estrutura: 2 demãos");
   if (W > 12) notas.push("Vão de " + gf2(W) + " m: maior que o da composição SINAPI (até 12 m); o preço por kg é uma aproximação.");
   add("pav", 100576, A, "regularização do subleito");
   add("pav", 96396, A * 0.15, "base de brita graduada 15 cm");
@@ -2191,6 +2274,16 @@ function genGalpao(p, add, notas, out){
     add("inst", 104328, nb, "caixas sifonadas"); add("inst", 97902, 2, "caixas de inspeção"); add("inst", 102623, 1, "caixa d'água");
     add("esq", 91331, nb, "portas dos banheiros"); add("esq", 91305, nb, "fechaduras");
   }
+  if (p.inc){
+    add("inst", 101909, Math.ceil(A / 250), "extintores PQS: 1 a cada 250 m²"); add("inst", 101907, 2, "extintores CO2 junto aos quadros");
+    add("inst", 97599, Math.ceil(A / 80), "iluminação de emergência");
+    if (A > 750){ const nh = Math.ceil(A / 600); add("inst", 96765, nh, "hidrantes: 1 a cada 600 m²"); add("inst", 92367, Pr * 0.6 + 20, "rede de hidrantes"); add("inst", 106677, 1, "registro de recalque"); add("inst", 102116, 1, "bomba de incêndio");
+      add("inst", 106495, 1, "central de alarme"); add("inst", 106489, nh, "acionadores manuais com sirene"); }
+    notas.push("Incêndio: quantidades estimadas; o projeto deve seguir as Instruções Técnicas do Corpo de Bombeiros da Bahia.");
+  }
+  if (p.cftv){ const cams = 4 + Math.ceil(Pr / 30); add("inst", 97604, cams, cams + " câmeras de longo alcance"); add("inst", 100554, cams * 30, "cabo coaxial"); add("inst", 106084, 1, "rack"); notas.push("CFTV: o gravador (DVR) não tem composição no SINAPI; inclua cotação."); }
+  if (p.dados){ add("inst", 98307, 4 + nb, "pontos de rede"); add("inst", 98297, (4 + nb) * 30, "cabo de rede cat. 6"); }
+  if (p.placa) add("prelim", 103689, 6, "placa de obra");
   notas.push("Portões de acesso do galpão não têm composição SINAPI equivalente: inclua cotação de fornecedor.");
   add("limp", 99803, nb * 3.2, "limpeza dos pisos cerâmicos");
   return { itens:out, notas, area:A, origem:"medidas digitadas", prazo:Math.max(2, Math.min(24, Math.round(3 + A / 400))) };
@@ -2199,6 +2292,7 @@ function genGalpao(p, add, notas, out){
 function genPav(p, add, notas, out){
   const C = Math.max(1, +p.pc || 100), Lx = Math.max(1, +p.pl || 7), A = C * Lx, Vc = Math.max(0, +p.pcorte || 0), Va = Math.max(0, +p.paterro || 0), dmt = Math.max(0, +p.pdmt || 0), dmtb = Math.max(0, +p.pdmtb || 0);
   add("prelim", 98524, A * 1.2, "limpeza da faixa: " + gf2(A) + " m² × 1,20");
+  if (p.placa) add("prelim", 103689, 6, "placa de obra");
   if (Vc) add("terra", 101125, Vc, "corte com carga: " + gf2(Vc) + " m³");
   if (Va) add("terra", 96386, Va, "aterro compactado: " + gf2(Va) + " m³");
   const nec = Va * 1.25, sobra = Vc - nec;
@@ -2270,12 +2364,16 @@ function genForm(){
       genOpt("g-forro", "Forro", { gesso:"Gesso", pvc:"PVC", sem:"Sem forro (teto da laje rebocado)" }) +
       genOpt("g-esq", "Janelas", { alu:"Alumínio", pvc:"PVC", mad:"Madeira" }) + '</div>';
     h += '<h3>Instalações e extras</h3><div class="gen-grid">' + genChk("g-eletr", "Instalação elétrica") + genChk("g-hidro", "Instalação hidráulica (água fria)") +
-      genChk("g-esgoto", "Instalação sanitária (esgoto)") + genChk("g-fossa", "Fossa e sumidouro (sem rede de esgoto)") + genChk("g-spda", "Para-raios (SPDA)") + genChk("g-calcada", "Calçada em volta") + '</div>';
+      genChk("g-esgoto", "Instalação sanitária (esgoto)") + genChk("g-fossa", "Fossa e sumidouro (sem rede de esgoto)") + genChk("g-spda", "Para-raios (SPDA)") + genChk("g-calcada", "Calçada em volta") + '</div>' +
+      '<h3>Sistemas complementares</h3><div class="gen-grid">' + genChk("g-inc", "Prevenção e combate a incêndio") + genChk("g-gas", "Instalação de gás") + genChk("g-interf", "Interfone / porteiro eletrônico") +
+      genChk("g-cftv", "Câmeras (CFTV)") + genChk("g-dados", "Rede de dados e telefone") + genChk("g-arcond", "Infraestrutura de ar-condicionado") + genChk("g-grades", "Grades nas janelas") + genChk("g-placa", "Placa de obra") +
+      genNum("g-muroL", "Muro de divisa (metros, 0 = sem)") + genNum("g-jardim", "Jardim com grama (m², 0 = sem)") + '</div>';
   } else if (t === "galpao"){
     h += '<h3>Galpão</h3><div class="gen-grid">' + genNum("g-gc", "Comprimento (m)") + genNum("g-gl", "Largura / vão (m)") + genNum("g-gh", "Pé-direito (m)") +
       genOpt("g-gpiso", "Piso de concreto", { "15":"15 cm (uso geral)", "20":"20 cm (carga pesada)" }) +
       genOpt("g-gcob", "Cobertura", { met:"Telha termoacústica", aco:"Telha de aço simples" }) + genNum("g-gnb", "Banheiros") +
-      genOpt("g-terreno", "Terreno", { plano:"Plano", aclive:"Aclive", declive:"Declive" }) + (gen.terreno !== "plano" ? genNum("g-desn", "Desnível médio (m)") : "") + '</div>';
+      genOpt("g-terreno", "Terreno", { plano:"Plano", aclive:"Aclive", declive:"Declive" }) + (gen.terreno !== "plano" ? genNum("g-desn", "Desnível médio (m)") : "") + '</div>' +
+      '<h3>Sistemas complementares</h3><div class="gen-grid">' + genChk("g-inc", "Prevenção e combate a incêndio") + genChk("g-cftv", "Câmeras (CFTV)") + genChk("g-dados", "Rede de dados") + genChk("g-placa", "Placa de obra") + '</div>';
   } else {
     h += '<h3>Via</h3><div class="gen-grid">' + genNum("g-pc", "Comprimento (m)") + genNum("g-pl", "Largura da pista (m)") +
       genOpt("g-prev", "Revestimento", { cbuq:"Concreto asfáltico (CBUQ)", tsd:"Tratamento superficial duplo (TSD)", par:"Paralelepípedo", int:"Intertravado 8 cm" }) +
@@ -2334,7 +2432,7 @@ function genClose(){ const ov = $("gen-ov"); if (ov) ov.hidden = true; document.
 function genChange(e){
   const t = e.target, k = t.dataset && t.dataset.g;
   if (k){ gen[k] = t.type === "checkbox" ? t.checked : t.dataset.num ? (num(t.value) || 0) : t.value;
-    if (k === "padrao") Object.assign(gen, { pop:{ forro:"pvc", piso:"cer", cob:"fib", revMol:"meia" }, med:{ forro:"gesso", piso:gen.tipo === "comercial" ? "porc" : "cer", cob:"cer", revMol:"meia" }, alto:{ forro:"gesso", piso:"porc", cob:"cer", revMol:"inteira" } }[gen.padrao] || {});
+    if (k === "padrao") Object.assign(gen, { pop:{ forro:"pvc", piso:"cer", cob:"fib", revMol:"meia" }, med:{ forro:"gesso", piso:gen.tipo === "comercial" ? "porc" : "cer", cob:"cer", revMol:"meia" }, alto:{ forro:"gesso", piso:"porc", cob:"cer", revMol:"inteira", arcond:true } }[gen.padrao] || {});
     if (k === "tipo"){ if (gen.tipo === "sobrado" && gen.n < 2) gen.n = 2; if (gen.tipo === "comercial" && gen.piso === "cer") gen.piso = "porc"; }
     if (k === "fonte" && gen.fonte === "lev"){ const R = window.qkLevAPI && window.qkLevAPI.resumo(); if (R){ if (R.ban.n) gen.nb = R.ban.n * (gen.tipo === "terrea" ? 1 : gen.n); if (R.qto) gen.nq = R.qto * (gen.tipo === "terrea" ? 1 : gen.n); } }
     genSave(); if (t.tagName === "SELECT" || t.type === "checkbox") genRenderForm(); return; }
