@@ -569,19 +569,21 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:6px;paddi
 
     <section class="card cot" id="sec-cot" data-tab="cot" aria-labelledby="h-cot">
       <h2 id="h-cot">Cotações</h2>
+      <div class="addcot" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;border-top:1px solid var(--line)"><h3>Exemplo completo</h3><p class="note" style="margin:0">Casa de 4 cômodos com planta, planta humanizada, quantitativos, orçamento SINAPI-BA e cronograma de 4 meses.</p>
+        <div class="acts"><button type="button" class="btn sm pri" id="ex-load">Carregar exemplo completo</button><button type="button" class="btn sm" id="ex-del" hidden>Excluir exemplo</button></div><p class="hint" id="ex-msg" role="status"></p></div>
       <div class="acts" style="margin-top:0">
         <select id="cot-sel" aria-label="Escolher cotação"></select>
         <button type="button" class="btn sm pri" id="cot-new">Nova</button>
         <button type="button" class="btn sm" id="cot-dup">Duplicar</button>
-        <button type="button" class="btn sm" id="cot-del">Excluir</button>
+        <button type="button" class="btn sm" id="cot-del">Excluir orçamento</button>
       </div>
       <div id="cot-body"></div>
       <div class="addcot">
-        <h3>Cópia de segurança</h3>
-        <p class="note" style="margin:0">As cotações ficam guardadas só neste aparelho. Exporte para um arquivo para guardar ou levar para outro celular, e importe de volta quando precisar.</p>
+        <h3>Cópia de segurança (backup)</h3>
+        <p class="note" style="margin:0">Orçamentos, cronogramas e levantamentos ficam guardados só neste aparelho. O backup completo leva tudo para um arquivo, que você guarda ou leva para outro aparelho. Para um orçamento só, use <b>Backup deste orçamento</b>. A restauração aceita os dois e não apaga o que já existe.</p>
         <div class="acts">
-          <button type="button" class="btn sm" id="cot-exp">Exportar cotações</button>
-          <label class="btn sm" for="cot-imp">Importar cotações</label>
+          <button type="button" class="btn sm pri" id="cot-exp">Fazer backup completo</button>
+          <label class="btn sm" for="cot-imp">Restaurar backup</label>
           <input type="file" id="cot-imp" accept=".json,application/json" hidden>
         </div>
         <p class="hint" id="cot-bk" role="status"></p>
@@ -1522,13 +1524,14 @@ function cotRenderBody(){
     '<div class="two"><div><label for="cf-bdi">BDI desta cotação (%)</label><input type="text" inputmode="decimal"' + v("cf-bdi", String(c.bdi).replace(".", ",")) + '></div>' +
     '<div><label for="cf-val">Validade (dias)</label><input type="text" inputmode="numeric"' + v("cf-val", c.validade) + '></div></div>' +
     '<div style="margin-top:10px"><label for="cf-obs">Observações (aparecem no PDF)</label><textarea id="cf-obs" maxlength="600">' + esc(c.obs) + '</textarea></div>' +
+    '<h3 style="margin-top:18px">Ambientes do levantamento deste orçamento</h3><div id="cot-lev"></div>' +
     '<h3 style="margin-top:18px">Serviços da cotação</h3><div id="cot-itens"></div><div id="cot-tot"></div>' +
     '<h3 style="margin-top:18px">Cronograma físico-financeiro</h3>' +
     '<div class="two"><div><label for="cf-prazo">Prazo previsto</label><input type="text" inputmode="numeric"' + v("cf-prazo", c.prazo || "") + ' placeholder="ex.: 4"></div>' +
     '<div><label for="cf-prazoun">Unidade</label><select id="cf-prazoun"><option value="mes"' + (c.prazoUn !== "sem" ? " selected" : "") + '>meses</option><option value="sem"' + (c.prazoUn === "sem" ? " selected" : "") + '>semanas</option></select></div></div>' +
     '<div id="cot-crono"></div>' +
     '<label class="chk"><input type="checkbox" id="cf-det"' + (c.det ? " checked" : "") + '> Incluir no PDF a composição de custos de cada serviço</label>' +
-    '<div class="acts"><button type="button" class="btn pri" id="cot-share" hidden>Compartilhar PDF</button><button type="button" class="btn" id="cot-pdf">Baixar PDF</button></div>' +
+    '<div class="acts"><button type="button" class="btn pri" id="cot-share" hidden>Compartilhar PDF</button><button type="button" class="btn" id="cot-pdf">Baixar PDF</button><button type="button" class="btn" id="cot-bk1">Backup deste orçamento</button></div>' +
     '<p class="hint" id="cot-msg" role="status"></p>';
   box.innerHTML = h;
   try{
@@ -1536,6 +1539,14 @@ function cotRenderBody(){
     if (navigator.canShare && navigator.canShare({ files:[t] })) $("cot-share").hidden = false;
   }catch(e){}
   cotRenderItens();
+  cotRenderLev();
+}
+function cotRenderLev(){
+  const c = cotAtual(), box = $("cot-lev"); if (!c || !box) return;
+  const L = window.qkLevAPI ? window.qkLevAPI.lista() : [], sel = new Set(c.lev || []);
+  if (!L.length){ box.innerHTML = '<p class="note" style="margin-top:0">Nenhum ambiente medido ainda (seção Levant.).</p>'; return; }
+  box.innerHTML = '<p class="note" style="margin-top:0">Os ambientes marcados fazem parte deste orçamento: vão junto no backup e são excluídos com ele.</p>' +
+    L.map(r => '<label class="chk"><input type="checkbox" class="cl-r" data-id="' + esc(r.id) + '"' + (sel.has(r.id) ? " checked" : "") + '> ' + esc(r.nome) + ' <span class="note" style="margin:0 0 0 auto">' + (r.area ? fmt(r.area, 2) + ' m²' : 'sem medidas') + '</span></label>').join("");
 }
 function cotRenderItens(){
   const c = cotAtual(); if (!c) return;
@@ -1577,7 +1588,7 @@ function cotUpdateVals(){
 async function cotRender(){
   const c = cotAtual();
   if (c) await cotBases(c);
-  cotRenderBody(); renderAddCot();
+  cotRenderBody(); renderAddCot(); exRender();
 }
 window.qkCotRender = cotRender;
 
@@ -1590,7 +1601,9 @@ $("cot-dup").onclick = () => {
 };
 $("cot-del").onclick = () => {
   const c = cotAtual(); if (!c) return;
-  if (!confirm("Excluir a cotação \"" + cotNome(c, cot.list.indexOf(c)) + "\" e seus " + c.itens.length + " serviço(s)?")) return;
+  const outros = new Set(cot.list.filter(x => x.id !== c.id).flatMap(x => x.lev || [])), meus = (c.lev || []).filter(id => !outros.has(id));
+  if (!confirm("Excluir o orçamento \"" + cotNome(c, cot.list.indexOf(c)) + "\", seus " + c.itens.length + " serviço(s), o cronograma" + (meus.length ? " e os " + meus.length + " ambiente(s) do levantamento ligados a ele" : "") + "?\n\nDica: faça antes o Backup deste orçamento se quiser restaurá-lo depois.")) return;
+  if (meus.length && window.qkLevAPI) window.qkLevAPI.remover(meus);
   cot.list = cot.list.filter(x => x.id !== c.id); cot.atual = cot.list.length ? cot.list[0].id : null; cotSave(); cotRender();
 };
 $("cot-body").addEventListener("input", e => {
@@ -1613,6 +1626,7 @@ $("cot-body").addEventListener("change", e => {
   if (t.id === "cf-det"){ c.det = t.checked; cotSave(); }
   else if (t.id === "cf-prazoun"){ c.prazoUn = t.value === "sem" ? "sem" : "mes"; cotSave(); cotRenderCrono(); }
   else if (t.classList.contains("cr-in")){ const v = Math.round(num(t.value)); c.etapas = c.etapas || {}; const o = c.etapas[t.dataset.et] = c.etapas[t.dataset.et] || {}; o[t.dataset.k] = v > 0 ? v : 0; cotSave(); cotRenderCrono(); }
+  else if (t.classList.contains("cl-r")){ const id = t.dataset.id; c.lev = (c.lev || []).filter(x => x !== id); if (t.checked) c.lev.push(id); cotSave(); }
   else if (t.classList.contains("cr-et")){ const it = c.itens[+t.dataset.i]; if (it){ it.et = t.value; cotSave(); cotRenderCrono(); } }
 });
 $("cot-body").addEventListener("click", e => {
@@ -1620,6 +1634,7 @@ $("cot-body").addEventListener("click", e => {
   const del = t.closest(".cq-del");
   if (del){ c.itens.splice(+del.getAttribute("data-i"), 1); cotSave(); cotRenderItens(); renderAddCot(); return; }
   if (t.closest("#cr-reset")){ delete c.etapas; c.itens.forEach(it => delete it.et); cotSave(); cotRenderCrono(); return; }
+  if (t.closest("#cot-bk1")){ bkExport([c], "Orcamento_" + (String(c.cliente || c.obra || "Quantifik").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "_").slice(0, 40)), "orçamento"); return; }
   if (t.closest("#cot-pdf")) cotPdf(false);
   else if (t.closest("#cot-share")) cotPdf(true);
 });
@@ -1630,6 +1645,7 @@ $("ac-add").onclick = async () => {
   if ($("ac-sel").value === "__new" || !cot.list.length) c = cotNova(); else { c = cot.list.find(x => x.id === $("ac-sel").value) || cotNova(); cot.atual = c.id; }
   const s = state.sel;
   c.itens.push({ base:state.base, cod:String(s.codigo || ""), desc:s.descricao, un:s.unidade, qty:Math.round(d.r.qty * 10000) / 10000, med:cotMed(s) });
+  if (window.qkLevAPI){ const v = window.qkLevAPI.vinculo(); if (v.length){ c.lev = Array.from(new Set((c.lev || []).concat(v))); } }
   cotSave(); renderAddCot();
   msg.style.color = ""; msg.textContent = "Adicionado à cotação \"" + cotNome(c, cot.list.indexOf(c)) + "\" (" + c.itens.length + (c.itens.length > 1 ? " serviços" : " serviço") + "). Abra a aba Cotações para revisar e gerar o PDF.";
 };
@@ -1672,12 +1688,12 @@ window.qkExemplo = async function(){
   const itens = lista.map(([cod, qt, med]) => { const comp = state.data.sinapi && state.data.sinapi.byCode.get(cod);
     return comp && qt > 0 ? { base:"sinapi", cod, desc:comp.descricao, un:comp.unidade, qty:Math.round(qt * 10000) / 10000, med } : null; }).filter(Boolean);
   cot.list = cot.list.filter(c => !c.ex);
-  cotNova({ cliente:"Cliente exemplo", obra:"Casa térrea com 4 cômodos (exemplo)", bdi:25, prazo:4, prazoUn:"mes", ex:true, det:true, itens,
+  cotNova({ cliente:"Cliente exemplo", obra:"Casa térrea com 4 cômodos (exemplo)", bdi:25, prazo:4, prazoUn:"mes", ex:true, det:true, itens, lev:q.ids,
     obs:"Exemplo do Quantifik: quantidades tiradas do levantamento da casa de exemplo (Levant. > Planta do imóvel), preços SINAPI-BA e mão de obra pelos pisos do Sinduscon-BA. Fundação, cobertura e instalações são estimativas simplificadas, só para ilustrar." });
   cotSave(); renderAddCot();
   return { itens:itens.length, faltam:lista.length - itens.length, util:q.util };
 };
-window.qkExemploCotRm = () => { cot.list = cot.list.filter(c => !c.ex); if (!cotAtual()) cot.atual = cot.list.length ? cot.list[0].id : null; cotSave(); renderAddCot(); };
+window.qkExemploCotRm = () => { cotRender && setTimeout(cotRender, 0); cot.list = cot.list.filter(c => !c.ex); if (!cotAtual()) cot.atual = cot.list.length ? cot.list[0].id : null; cotSave(); renderAddCot(); };
 $("qk-exemplo").onclick = async () => {
   const m = $("qk-ex-msg"); m.textContent = "Montando o exemplo...";
   const r = await window.qkExemplo();
@@ -1696,29 +1712,35 @@ function cotLimpa(o){
   const et = {}; if (o.etapas && typeof o.etapas === "object") Object.keys(o.etapas).slice(0, 20).forEach(k => { const x = o.etapas[k]; if (x && typeof x === "object") et[t(k, 10)] = { i:Math.max(0, Math.round(nn(x.i, 0))), f:Math.max(0, Math.round(nn(x.f, 0))) }; });
   return { id:t(o.id, 40) || cotId(), cliente:t(o.cliente, 120), obra:t(o.obra, 120), resp:t(o.resp, 80),
     data:/^\d{4}-\d{2}-\d{2}$/.test(String(o.data)) ? o.data : cotHoje(), validade:Math.max(0, Math.round(nn(o.validade, 30))),
-    bdi:Math.max(0, nn(o.bdi, 0)), obs:t(o.obs, 600), prazo:Math.max(0, Math.min(60, Math.round(nn(o.prazo, 0)))), prazoUn:o.prazoUn === "sem" ? "sem" : "mes", etapas:et, det:o.det !== false, num:t(o.num, 20), criado:nn(o.criado, Date.now()), itens };
+    bdi:Math.max(0, nn(o.bdi, 0)), obs:t(o.obs, 600), prazo:Math.max(0, Math.min(60, Math.round(nn(o.prazo, 0)))), prazoUn:o.prazoUn === "sem" ? "sem" : "mes", etapas:et, lev:Array.isArray(o.lev) ? o.lev.slice(0, 200).map(x => t(x, 40)) : [], ex:o.ex === true, det:o.det !== false, num:t(o.num, 20), criado:nn(o.criado, Date.now()), itens };
 }
-$("cot-exp").onclick = () => {
-  if (!cot.list.length){ bkMsg("Não há cotações para exportar.", true); return; }
-  cot.list.forEach(c => cotNum(c));
-  const dados = { app:"quantifik-cotacoes", v:1, exportado:new Date().toISOString(), seq:cot.seq || 0, list:cot.list };
-  const file = new File([JSON.stringify(dados)], "Cotacoes_Quantifik_" + cotHoje() + ".json", { type:"application/json" });
+function bkExport(lista, nomeArq, tipo){
+  if (!lista.length){ bkMsg("Não há orçamentos para exportar.", true); return; }
+  lista.forEach(c => cotNum(c));
+  const ids = Array.from(new Set(lista.flatMap(c => c.lev || [])));
+  const lev = window.qkLevAPI ? (tipo === "completo" ? window.qkLevAPI.todos() : window.qkLevAPI.dados(ids)) : [];
+  const dados = { app:"quantifik-backup", v:2, tipo, exportado:new Date().toISOString(), seq:cot.seq || 0, list:lista, levantamento:lev };
+  const file = new File([JSON.stringify(dados)], nomeArq + "_" + cotHoje() + ".json", { type:"application/json" });
   pdfBaixar(file);
-  bkMsg(cot.list.length + (cot.list.length > 1 ? " cotações exportadas" : " cotação exportada") + " em " + file.name + " (pasta Downloads).");
-};
+  const m = lista.length + (lista.length > 1 ? " orçamentos" : " orçamento") + " e " + lev.length + " ambiente(s) do levantamento salvos em " + file.name + " (pasta Downloads).";
+  bkMsg(m); cotMsg(tipo === "orçamento" ? m : "");
+}
+$("cot-exp").onclick = () => bkExport(cot.list, "Backup_Quantifik", "completo");
 $("cot-imp").onchange = async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = "";
   if (!f) return;
   try{
     const obj = JSON.parse(await f.text());
-    if (!obj || obj.app !== "quantifik-cotacoes" || !Array.isArray(obj.list)) throw new Error("este arquivo não é uma exportação de cotações do Quantifik");
+    if (!obj || (obj.app !== "quantifik-cotacoes" && obj.app !== "quantifik-backup") || !Array.isArray(obj.list)) throw new Error("este arquivo não é um backup do Quantifik");
+    const map = (obj.levantamento && window.qkLevAPI) ? window.qkLevAPI.adicionar(obj.levantamento) : {};
     let add = 0, dup = 0, last = null;
     obj.list.forEach(raw => {
       const c = cotLimpa(raw); if (!c) return;
+      c.lev = (c.lev || []).map(id => map[id] || id);
       const ex = cot.list.find(x => x.id === c.id);
       if (ex){
         if (JSON.stringify(Object.assign({}, ex, { num:"" })) === JSON.stringify(Object.assign({}, c, { num:"" }))){ dup++; return; }
-        c.id = cotId(); c.cliente = (c.cliente || "Cotação") + " (importada)"; c.num = "";
+        c.id = cotId(); c.cliente = (c.cliente || "Cotação") + " (restaurada)"; c.num = "";
       }
       if (c.num && cot.list.some(x => x.num === c.num)) c.num = "";
       cot.list.push(c); cotNum(c); add++; last = c;
@@ -1726,8 +1748,21 @@ $("cot-imp").onchange = async e => {
     cot.seq = Math.max(cot.seq || 0, Math.round(Number(obj.seq) || 0));
     if (last) cot.atual = last.id;
     cotSave(); await cotRender();
-    bkMsg(add + (add === 1 ? " cotação importada" : " cotações importadas") + (dup ? "; " + dup + " já existia" + (dup > 1 ? "m" : "") + " e foi ignorada" + (dup > 1 ? "s" : "") : "") + ".", !add && !dup);
-  }catch(err){ bkMsg("Não consegui importar: " + (err && err.message ? err.message : err), true); }
+    const nl = Object.keys(map).length;
+    bkMsg("Restaurado: " + add + (add === 1 ? " orçamento" : " orçamentos") + (nl ? " e " + nl + " ambiente(s) do levantamento" : "") + (dup ? "; " + dup + " já existia" + (dup > 1 ? "m" : "") + " e foi ignorado" + (dup > 1 ? "s" : "") : "") + ".", !add && !dup && !nl);
+  }catch(err){ bkMsg("Não consegui restaurar: " + (err && err.message ? err.message : err), true); }
+};
+/* exemplo completo direto em Cotações */
+function exRender(){
+  const tem = cot.list.some(c => c.ex) || (window.qkLevAPI && window.qkLevAPI.lista().some(r => r.ex));
+  const a = $("ex-load"), b = $("ex-del"); if (a) a.textContent = tem ? "Recarregar exemplo" : "Carregar exemplo completo"; if (b) b.hidden = !tem;
+}
+$("ex-load").onclick = async () => { const m = $("ex-msg"); m.textContent = "Montando o exemplo..."; const r = await window.qkExemplo(); await cotRender(); m.textContent = r ? "Exemplo carregado: orçamento com " + r.itens + " serviços, cronograma de 4 meses e 4 ambientes (Levant. > Planta do imóvel)." : "Não foi possível montar o exemplo."; };
+$("ex-del").onclick = async () => {
+  if (!confirm("Excluir o exemplo completo (orçamento, cronograma e os 4 ambientes do levantamento)?")) return;
+  if (window.qkLevRemoverExemplo) window.qkLevRemoverExemplo();
+  cot.list = cot.list.filter(c => !c.ex); if (!cotAtual()) cot.atual = cot.list.length ? cot.list[0].id : null; cotSave(); await cotRender();
+  $("ex-msg").textContent = "Exemplo excluído.";
 };
 
 /* PDF da cotação */
@@ -2834,8 +2869,26 @@ window.qkLevExemplo=function(){removerExemplo();
   const L=(constr-util)/0.15;
   return{util,constr,L,pe:2.8,portas,janelaM2,abAlv,larg:b.Mx-b.mx,comp:b.My-b.my,
     parLiq:q.reduce((s,x)=>s+x.parLiq,0),rodape:q.slice(0,3).reduce((s,x)=>s+x.rodape,0),
-    banPar:q[3].parLiq,banPiso:q[3].piso,banPerim:q[3].perim,ambientes:ex.length}};
+    banPar:q[3].parLiq,banPiso:q[3].piso,banPerim:q[3].perim,ambientes:ex.length,ids:ex.map(r=>r.id)}};
 window.qkLevRemoverExemplo=()=>{removerExemplo();render();sync()};
+/* ligação com orçamentos: listar, copiar, excluir e restaurar ambientes */
+const numOk=(v,d)=>{const x=Number(v);return isFinite(x)?x:d};
+function limparRoom(r){if(!r||typeof r!=='object'||!Array.isArray(r.pts))return null;
+  const o={id:String(r.id||'').slice(0,40),nome:String(r.nome||'Ambiente').slice(0,80),pe:numOk(r.pe,2.8),esp:numOk(r.esp,0.15),
+    pts:r.pts.slice(0,200).map(q=>V(numOk(q&&q.x,0),numOk(q&&q.y,0))),
+    ab:(Array.isArray(r.ab)?r.ab:[]).slice(0,200).map(a=>({id:String(a.id||opId()).slice(0,20),tipo:a.tipo==='janela'?'janela':'porta',parede:Math.max(0,Math.round(numOk(a.parede,0))),dist:numOk(a.dist,0),larg:numOk(a.larg,0.8),alt:numOk(a.alt,2.1),peit:numOk(a.peit,0),liga:a.liga&&a.liga.r?{r:String(a.liga.r).slice(0,40),o:String(a.liga.o||'').slice(0,20)}:undefined}))};
+  if(r.place&&typeof r.place==='object')o.place={x:numOk(r.place.x,0),y:numOk(r.place.y,0),rot:numOk(r.place.rot,0)};
+  if(r.sess)o.sess=String(r.sess).slice(0,30);if(r.ex)o.ex=true;return o}
+window.qkLevAPI={
+  lista:()=>rooms.map(r=>({id:r.id,nome:r.nome,area:r.pts.length>2?Math.abs(sArea(r.pts)):0,ex:!!r.ex})),
+  dados:ids=>JSON.parse(JSON.stringify(rooms.filter(r=>ids.includes(r.id)))),
+  todos:()=>JSON.parse(JSON.stringify(rooms)),
+  remover:ids=>{rooms.filter(r=>ids.includes(r.id)).forEach(r=>r.ab.forEach(o=>desligar(r,o)));rooms=rooms.filter(r=>!ids.includes(r.id));if(cur&&cur!=='__imovel'&&!room())cur=null;save();render();sync()},
+  adicionar:arr=>{const map={},lim=(Array.isArray(arr)?arr:[]).map(limparRoom).filter(Boolean);
+    lim.forEach(r=>{const ex=rooms.find(x=>x.id===r.id);if(ex&&JSON.stringify(limparRoom(ex))===JSON.stringify(r)){map[r.id]=ex.id;r._dup=true}else{const nid=!r.id||ex?newRoom('x').id+Math.random().toString(36).slice(2,4):r.id;map[r.id]=nid;r.id=nid}});
+    lim.forEach(r=>{if(r._dup)return;r.ab.forEach(a=>{if(a.liga){if(map[a.liga.r])a.liga.r=map[a.liga.r];else delete a.liga}if(!a.liga)delete a.liga});rooms.push(r)});
+    migrar();save();render();sync();return map},
+  vinculo:()=>bind?bind.ids.slice():[]};
 
 window.qkImovel={autoEncaixar,alinhar,ligar,quantImovel,areaUniao,rooms:()=>rooms};
 
