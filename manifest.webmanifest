@@ -1,7 +1,7 @@
 {
-  "name": "Quantifik — Quantitativos e preços de obra",
+  "name": "Quantifik",
   "short_name": "Quantifik",
-  "description": "Quantitativos e preços de obra: SINAPI-BA, ORSE-SE, Sinduscon-BA e BDI",
+  "description": "Quantifik: quantitativos, orçamentos, levantamento e cronograma de obras",
   "lang": "pt-BR",
   "dir": "ltr",
   "id": "./index.html",
@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f3f3f3",
-  "theme_color": "#0067c0",
+  "background_color": "#071a3d",
+  "theme_color": "#071a3d",
   "categories": [
     "productivity",
     "utilities",
