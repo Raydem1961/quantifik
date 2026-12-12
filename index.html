@@ -190,7 +190,7 @@ a.btn.pri,label.btn.pri{color:var(--accent-ink)}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 
 /* campos */
-input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{width:100%;font:400 14px "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);
+input[type=text],input[type=url],input[type=search],input[type=number],input[type=date],select,textarea{width:100%;font:400 14px "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:var(--field);
   border:1px solid var(--line);border-bottom-color:var(--stroke-b);border-radius:4px;padding:8px 10px;min-height:38px}
 input:focus,select:focus,textarea:focus{outline:none;border-bottom-color:var(--accent);box-shadow:inset 0 -1px 0 var(--accent)}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
@@ -2478,7 +2478,7 @@ async function genClick(e){
     if (!itens.length){ alert("Marque pelo menos um serviço."); return; }
     const lev = gen.fonte === "lev" && window.qkLevAPI ? window.qkLevAPI.lista().filter(r => !r.ex).map(r => r.id) : [];
     const desc = GEN_TIPOS[gen.tipo] + (gen.tipo === "pav" ? "" : ", padrão " + GEN_PAD[gen.padrao].toLowerCase());
-    cotNova({ cliente:gen.cliente || "Cliente", obra:gen.obra || desc, bdi:+gen.bdi || 0, prazo:genRes.prazo, prazoUn:"mes", det:true, itens, lev,
+    cotNova({ cliente:gen.cliente || "Cliente", obra:gen.obra || desc, bdi:+gen.bdi || 0, prazo:genRes.prazo, prazoUn:"mes", det:false, itens, lev,
       obs:"Orçamento gerado automaticamente pelo Quantifik (" + desc + "; medidas: " + genRes.origem + "). Quantidades estimadas por índices médios de obra: confira com os projetos executivos." + (genRes.notas.length ? " Observações: " + genRes.notas.join(" ") : "") });
     cotSave(); genClose(); if (window.qkTab) window.qkTab("cot"); await cotRender();
     cotMsg("Orçamento gerado com " + itens.length + " serviços. Confira as quantidades e o cronograma abaixo.");
