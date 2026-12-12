@@ -82,16 +82,29 @@ jobs:
           if [ -z "$FB_KEY" ]; then echo "Chave do Firebase ainda não cadastrada: publicação só no GitHub Pages."; exit 0; fi
           printf '%s' "$FB_KEY" > "$RUNNER_TEMP/sa.json"
           PID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['project_id'])" "$RUNNER_TEMP/sa.json")
-          cat > firebase.json <<'JSON'
-          {"hosting":{"public":"_site","ignore":["firebase.json"],
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          FB="npx -y firebase-tools@latest"
+          # o Quantifik é um site próprio dentro do projeto (endereço quantifik.web.app ou parecido)
+          SITE=$($FB hosting:sites:list --project "$PID" --json 2>/dev/null | python3 -c "import json,sys
+          try: r=json.load(sys.stdin).get('result',{}); L=r.get('sites',r) if isinstance(r,dict) else r
+          except Exception: L=[]
+          ids=[x['name'].split('/')[-1] for x in L]; q=[i for i in ids if i.startswith('quantifik')]; print(q[0] if q else '')")
+          if [ -z "$SITE" ]; then
+            for c in quantifik quantifik-app quantifik-raydem quantifik-ba; do
+              if $FB hosting:sites:create "$c" --project "$PID" --non-interactive; then SITE=$c; break; fi
+            done
+          fi
+          [ -n "$SITE" ] || { echo "Não consegui criar o site do Quantifik no Firebase"; exit 1; }
+          cat > firebase.json <<JSON
+          {"hosting":{"site":"$SITE","public":"_site","ignore":["firebase.json"],
             "headers":[
               {"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]},
               {"source":"/index.html","headers":[{"key":"Cache-Control","value":"no-cache"}]},
               {"source":"/manifest.webmanifest","headers":[{"key":"Content-Type","value":"application/manifest+json"}]}]}}
           JSON
-          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx -y firebase-tools@latest deploy --only hosting --project "$PID" --non-interactive --message "Quantifik $(git rev-parse --short HEAD)"
+          $FB deploy --only hosting --project "$PID" --non-interactive --message "Quantifik $(git rev-parse --short HEAD)"
+          echo "Publicado em https://$SITE.web.app" >> "$GITHUB_STEP_SUMMARY"
           rm -f "$RUNNER_TEMP/sa.json"
-          echo "Publicado em https://$PID.web.app"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
