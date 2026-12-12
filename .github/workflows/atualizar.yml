@@ -75,6 +75,23 @@ jobs:
           mkdir _site
           cp index.html sw.js manifest.webmanifest xlsx.full.min.js jszip.min.js jspdf.umd.min.js jspdf.plugin.autotable.min.js *.png _site/
           cp -r bases _site/
+      - name: Publicar também no Firebase Hosting (quando a chave estiver cadastrada)
+        env:
+          FB_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FB_KEY" ]; then echo "Chave do Firebase ainda não cadastrada: publicação só no GitHub Pages."; exit 0; fi
+          printf '%s' "$FB_KEY" > "$RUNNER_TEMP/sa.json"
+          PID=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['project_id'])" "$RUNNER_TEMP/sa.json")
+          cat > firebase.json <<'JSON'
+          {"hosting":{"public":"_site","ignore":["firebase.json"],
+            "headers":[
+              {"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]},
+              {"source":"/index.html","headers":[{"key":"Cache-Control","value":"no-cache"}]},
+              {"source":"/manifest.webmanifest","headers":[{"key":"Content-Type","value":"application/manifest+json"}]}]}}
+          JSON
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" npx -y firebase-tools@latest deploy --only hosting --project "$PID" --non-interactive --message "Quantifik $(git rev-parse --short HEAD)"
+          rm -f "$RUNNER_TEMP/sa.json"
+          echo "Publicado em https://$PID.web.app"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
